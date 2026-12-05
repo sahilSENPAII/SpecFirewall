@@ -9,6 +9,8 @@ description = "ADR compilation and change verification service for SpecFirewall"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi",
+  "httpx",
+  "jsonschema",
   "uvicorn[standard]",
   "pydantic",
   "psycopg[binary,pool]",
@@ -18,7 +20,12 @@ dependencies = [
   "tree-sitter-typescript",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "respx"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*"]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]

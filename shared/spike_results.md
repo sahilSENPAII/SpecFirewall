@@ -4,7 +4,7 @@ Record the observed result, date, and evidence link for each check. Do not mark 
 
 | Check | Owner | Result | Evidence / fallback |
 | --- | --- | --- | --- |
-| Rovo enabled on developer site | Sahil | Not checked | If unavailable, build the Rovo agent last. |
+| Rovo enabled on developer site | Sahil | Not usable on specfirewall-dev (Rovo listed Free, but Agents page has no site and no Chat UI). Works on Forge demo site one-atlas-zhii: rovo-spike agent listed under AI and Rovo > Agents (2026-12-06). | Evidence: https://admin.atlassian.com/o/badf5367-a16d-4e99-839e-2bf6c4e925f1/agents (rovo-spike listed, site one-atlas-zhii). Fallback: Use one-atlas-zhii.atlassian.net as the main build and demo site; specfirewall-dev kept as backup. |
 | TWG Labs Query Builder returns rows for a persisted test query | Anurag | Not checked | Fall back to Jira and Confluence REST link lookups. |
 | `rovo:agentConnector` deploys and agent is assignable | Anurag | Not checked | Use `rovo:agent` plus a Jira trigger; drop streaming. |
 | `rovo:mcp` deploys and appears under Connected apps | Sahil | Not checked | Expose tools through a Forge web trigger for the demo. |
