@@ -1,6 +1,6 @@
 """Append-only, hash-chained waiver audit log."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 import hashlib
 import json
 import uuid
@@ -46,25 +46,21 @@ def append_waiver(
 ) -> WaiverAuditEntry:
     with conn.transaction():
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (WAIVER_CHAIN_LOCK_KEY,))
-        head = conn.execute(
-            "SELECT entry_hash, created_at FROM waiver_audit_log"
-            " ORDER BY created_at DESC, waiver_id DESC LIMIT 1"
-        ).fetchone()
+        head = conn.execute("SELECT entry_hash FROM waiver_audit_log ORDER BY seq DESC LIMIT 1").fetchone()
         prev_hash = head[0] if head else GENESIS_HASH
         created_at = datetime.now(UTC)
-        if head:
-            # Keep chain order equal to created_at order even if the clock steps back.
-            created_at = max(created_at, head[1] + timedelta(microseconds=1))
         waiver_id = str(uuid.uuid4())
         entry_hash = compute_entry_hash(
             prev_hash, waiver_id, run_id, adr_page_id, approver_account_id, reason, created_at
         )
-        conn.execute(
+        seq = conn.execute(
             "INSERT INTO waiver_audit_log (waiver_id, run_id, adr_page_id, approver_account_id,"
-            " reason, prev_hash, entry_hash, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            " reason, prev_hash, entry_hash, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+            " RETURNING seq",
             (waiver_id, run_id, adr_page_id, approver_account_id, reason, prev_hash, entry_hash, created_at),
-        )
+        ).fetchone()[0]
     return WaiverAuditEntry(
+        seq=seq,
         waiver_id=waiver_id,
         run_id=run_id,
         adr_page_id=adr_page_id,
@@ -79,7 +75,7 @@ def append_waiver(
 def verify_chain(conn: psycopg.Connection) -> tuple[bool, str | None]:
     rows = conn.execute(
         "SELECT waiver_id, run_id, adr_page_id, approver_account_id, reason, prev_hash,"
-        " entry_hash, created_at FROM waiver_audit_log ORDER BY created_at, waiver_id"
+        " entry_hash, created_at FROM waiver_audit_log ORDER BY seq"
     ).fetchall()
     expected_prev = GENESIS_HASH
     for waiver_id, run_id, adr_page_id, approver_account_id, reason, prev_hash, entry_hash, created_at in rows:

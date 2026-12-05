@@ -75,7 +75,8 @@ def test_concurrent_appends_keep_chain_valid():
     url = os.environ["DATABASE_URL"]
     run_id = str(uuid.uuid4())
     with psycopg.connect(url, autocommit=True) as conn:
-        conn.execute((Path(__file__).parents[1] / "migrations" / "001_audit_tables.sql").read_text())
+        for migration in sorted((Path(__file__).parents[1] / "migrations").glob("*.sql")):
+            conn.execute(migration.read_text())
         conn.execute(
             "INSERT INTO verification_runs (run_id, source, jira_issue_key, status, tier2_status, latency_ms)"
             " VALUES (%s, 'judge_sim', 'SF-1', 'BLOCKED', 'OK', 0)",
@@ -90,5 +91,7 @@ def test_concurrent_appends_keep_chain_valid():
         entries = list(pool.map(append, range(10)))
 
     assert len({entry["entry_hash"] for entry in entries}) == 10
+    by_seq = sorted(entries, key=lambda entry: entry["seq"])
+    assert all(later["prev_hash"] == earlier["entry_hash"] for earlier, later in zip(by_seq, by_seq[1:]))
     with psycopg.connect(url) as conn:
         assert verify_chain(conn) == (True, None)

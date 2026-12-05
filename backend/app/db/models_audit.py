@@ -16,6 +16,7 @@ class VerificationRun(TypedDict):
 
 
 class WaiverAuditEntry(TypedDict):
+    seq: int
     waiver_id: str
     run_id: str
     adr_page_id: str
