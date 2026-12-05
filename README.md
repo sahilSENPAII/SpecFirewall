@@ -20,8 +20,7 @@ Requirements: Python 3.11 or newer, Node.js 20 or newer, and (for Forge work) th
 ```powershell
 Copy-Item .env.example .env
 python -m venv backend/.venv
-.
-backend\.venv\Scripts\Activate.ps1
+.\backend\.venv\Scripts\Activate.ps1
 python -m pip install -e .\backend
 uvicorn app.main:app --reload --app-dir backend
 ```
