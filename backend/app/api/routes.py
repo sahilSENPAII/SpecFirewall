@@ -24,7 +24,7 @@ def get_conn() -> Iterator[psycopg.Connection]:
     if not settings.database_url:
         raise HTTPException(status_code=503, detail="database is not configured: DATABASE_URL is not set")
     try:
-        conn = psycopg.connect(settings.database_url)
+        conn = psycopg.connect(settings.database_url, connect_timeout=5)
     except psycopg.OperationalError:
         raise HTTPException(status_code=503, detail="database unavailable") from None
     with conn:

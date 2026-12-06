@@ -10,10 +10,10 @@ These rules apply to Codex and other coding agents. Read [CONTEXT.md](CONTEXT.md
 
 ## Branches and handoffs
 
-- Commit feature code on the owner's branch and bring it into `main` through a PR. Keep shared files such as `forge-app/manifest.yml`, `backend/app/main.py`, and the API contract changes in small, coordinated PRs. Agree on migration numbers before adding migrations.
+- Commit feature code on the owner's branch and merge it straight into `main`: rebase on `origin/main`, then fast-forward. Keep changes to shared files such as `forge-app/manifest.yml`, `backend/app/main.py`, migrations, and `shared/` small and coordinated, and pull `main` often. Agree on migration numbers before adding migrations.
 - Keep `AGENTS.md` and `CONTEXT.md` on `main`. Commit and push updates to these two files directly to `main` as separate docs-only changes. Use a separate checkout when necessary to preserve the user's active VS Code branch.
-- Update `CONTEXT.md` after a meaningful change or handoff. Include phase, owner, status, affected files, checks, blockers, and next steps for both teammates. Include the code commit or PR when available. Preserve both sets of log entries if edits overlap.
-- Stage by explicit path and review the staged diff. Use small commits and the configured Git identity. Get authorization before publishing code, opening or merging PRs, deploying, changing remotes, or changing shared environments. Use a regular push and reconcile any non-fast-forward result.
+- Update `CONTEXT.md` after a meaningful change or handoff. Include phase, owner, status, affected files, checks, blockers, and next steps for both teammates. Include the code commit when available. Preserve both sets of log entries if edits overlap.
+- Stage by explicit path and review the staged diff. Use small commits and the configured Git identity. Get authorization before publishing code, merging into `main`, deploying, changing remotes, or changing shared environments. Use a regular push and reconcile any non-fast-forward result.
 
 ## Project rules
 
