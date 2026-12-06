@@ -14,7 +14,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` via the admin email (2026-12-07). The workspace is Premium, and Custom merge checks are available but not yet enabled. The demo repo merge check is pending. Demo data is seeded. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is saved under SpecFirewall; execution by query key from Forge is pending. Jira `PAY-2` is assigned to `rovo-spike`. Demo data is seeded. Required Bitbucket merge-check behavior passed on the disposable `merge-spike-sandbox` PR after the unset-result fail case blocked it. Testing on `demo-repo` remains pending. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
 | Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `sahil` in `5ccd068`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
@@ -22,19 +22,23 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
+| Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Sahil | 0 | `rovo:mcp` spike and `forge environments create` check done. The Forge Remote spike remains. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Install the merge check spike on `demo-repo`, enable Custom merge checks, and test Required. Run the saved Teamwork Graph query from the deployed Forge app. |
+| Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
 | Sahil | 0–1 | Run the Forge Remote spike. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Anurag + Codex · Phase 0 Bitbucket Required merge-check spike
+
+On the disposable `one-atlas-zhii/merge-spike-sandbox`, the Required `SpecFirewall merge spike` check blocked PR #1 while `SPIKE_RESULT` was unset. After Sahil set it to `pass` and redeployed the development app, retrying the same PR merged it; Bitbucket showed `1 of 1 check passed` and `SpecFirewall spike passed.` The real implementation and validation on `demo-repo` remain pending.
 
 ### 2026-12-07 IST · Sahil · Phases 0–1 connect timeout, direct merges and Forge environments
 
