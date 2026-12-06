@@ -1,0 +1,57 @@
+# SpecFirewall collaboration log
+
+Read this file on `main` before starting work. It tracks claims, handoffs, and evidence for Anurag and Sahil. Planned ownership lives in [the task split](shared/task_split.md), API shapes in [the API contracts](shared/api_contracts.md), and live integration evidence in [the spike tracker](shared/spike_results.md). Agent rules live in [AGENTS.md](AGENTS.md).
+
+## Working together
+
+1. Check `main` and the other person's claims before starting. Add your claim under **In progress** with phase and expected files, then publish it on `main` so the other person can see it.
+2. Work on your own branch in VS Code. Bring code into `main` through a PR. Publish updates to this file and `AGENTS.md` directly on `main` as docs-only commits.
+3. After each meaningful change or handoff, update the current state, claims and next steps. Put the newest log entry first. Keep both entries if concurrent edits overlap.
+4. At the team sync, review what merged, which shared files or contracts need changes, and what is blocking the next phase.
+
+## Current state
+
+| Phase | Status |
+| --- | --- |
+| Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
+| Phase 0 · Access checks | Sahil recorded that the Rovo spike agent appeared on the demo site. Remaining checks are tracked in the spike tracker. |
+| Phase 1 · Foundation | The audit migrations, waiver chain and provider client are on `main`. Applying the migrations to Neon, a live provider call, and the Forge-to-backend gate still need evidence. |
+| Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
+
+## In progress
+
+| Owner | Phase | Claim and files |
+| --- | --- | --- |
+| Anurag | — | No active claim recorded. |
+| Sahil | — | No active claim recorded. |
+
+## Next up
+
+| Owner | Phase | Next work |
+| --- | --- | --- |
+| Anurag | 0 | Check Teamwork Graph Query Builder, assignability of the Jira agent connector, and Bitbucket's merge check on the demo site. Record the results. |
+| Anurag | 1 | Start with the `compiled_adrs` and `preflight_contracts` schema and migration. Coordinate the next migration number with Sahil. Then prepare the backend deployment and CI path within the no-spend rule. Add Forge remote config after the registered app ID and backend URL are available. |
+| Sahil | 0–1 | Confirm the status of demo seeding and Forge app registration and share the app ID and contributor setup when ready. Check the MCP and Forge Remote spikes, coordinate Neon migrations, and record a live waiver-chain concurrency check. |
+| Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
+
+## Log
+
+### 2026-12-06 IST · Anurag + Codex · Collaboration setup
+
+Added `AGENTS.md` and `CONTEXT.md`. Reviewed the three commits below against the tracked files and task split. Existing runtime tests and live services were not run for this handoff. See **Next up** for each owner's next steps.
+
+### Sahil · Phase 1 follow-up · `daffc92`
+
+Added `backend/migrations/002_waiver_seq.sql` and changed the waiver chain to read in database sequence order. Updated the audit model and waiver tests. Migrations `001` and `002` are required before exercising the current chain against a fresh database.
+
+### Sahil · Team coordination · `eb424c5`
+
+Added `shared/task_split.md` with team ownership, dependencies, phase gates, and the demo site and deployment plan.
+
+### Sahil · Phases 0–1 · `03124dd`
+
+Added `verification_runs` and `waiver_audit_log` with a commit SHA lookup index, a hash chain guarded by a Postgres advisory transaction lock, and a Groq client with Gemini fallback, JSON Schema validation, and outage signaling. Added tests for provider behavior and chain integrity, example model configuration, and a Rovo spike result. Live database and provider verification remain to be recorded.
+
+## Log entry format
+
+Use a dated heading in IST with owner and phase. Write what changed, where it lives, the commit or PR if available, what was verified, what remains, and any effect on the other teammate. Keep environment variable names, migration order, and integration blockers visible. Keep secret values out of the log.
