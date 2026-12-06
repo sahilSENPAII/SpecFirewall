@@ -54,10 +54,11 @@ async def test_groq_invalid_json_retries_once_then_falls_back():
 
 @respx.mock
 async def test_both_providers_failing_raises_llm_unavailable():
-    respx.post(GROQ_URL).mock(return_value=httpx.Response(503))
+    respx.post(GROQ_URL).mock(return_value=httpx.Response(401, json={"error": {"message": "bad key groq-key"}}))
     respx.post(GEMINI).mock(side_effect=httpx.ConnectError("down"))
     client = GroqGeminiClient(SETTINGS)
 
-    with pytest.raises(LLMUnavailable):
+    with pytest.raises(LLMUnavailable) as exc_info:
         await client.generate_json(prompt="p", schema=SCHEMA)
+    assert str(exc_info.value) == "groq: HTTP 401 bad key [REDACTED]; gemini: ConnectError"
     assert client.last_provider is None

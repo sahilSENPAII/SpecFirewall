@@ -23,6 +23,13 @@ class LLMUnavailable(RuntimeError):
     """Raised when all configured semantic-judge providers are unavailable."""
 
 
+def _error_message(response: httpx.Response) -> str:
+    try:
+        return response.json()["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        return response.text[:200]
+
+
 class GroqGeminiClient:
     """Groq first, Gemini fallback; last_provider, last_attempts and last_latency_ms describe the last call."""
 
@@ -41,24 +48,32 @@ class GroqGeminiClient:
         ]
         self.last_provider = None
         self.last_attempts = 0
+        errors = []
         start = time.perf_counter()
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as http:
                 for name, key, call in providers:
                     if not key:
+                        errors.append(f"{name}: no API key")
                         continue
                     for _ in range(2):
                         self.last_attempts += 1
                         try:
                             data = json.loads(await call(http, key, text))
                             jsonschema.validate(data, schema)
-                        except (ValueError, TypeError, jsonschema.ValidationError):
+                        except (ValueError, TypeError, jsonschema.ValidationError) as exc:
+                            error = f"{name}: invalid JSON reply ({type(exc).__name__})"
                             continue
-                        except (httpx.HTTPError, KeyError, IndexError):
+                        except httpx.HTTPStatusError as exc:
+                            error = f"{name}: HTTP {exc.response.status_code} {_error_message(exc.response)}"
+                            break
+                        except (httpx.HTTPError, KeyError, IndexError) as exc:
+                            error = f"{name}: {type(exc).__name__}"
                             break
                         self.last_provider = name
                         return data
-            raise LLMUnavailable("Groq and Gemini both failed")
+                    errors.append(error.replace(key, "[REDACTED]"))
+            raise LLMUnavailable("; ".join(errors))
         finally:
             self.last_latency_ms = round((time.perf_counter() - start) * 1000)
 
