@@ -14,7 +14,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Sahil recorded that the Rovo spike agent appeared on the demo site. Anurag confirmed Teamwork Graph Query Builder returned one Jira row. Persisting the query is pending Forge app access. |
+| Phase 0 · Access checks | Teamwork Graph runs queries. Saving one still needs Forge app access. Jira lets Anurag select `rovo-spike` as an assignee in a draft. A saved assignment on a SpecFirewall test issue is pending. |
 | Phase 1 · Foundation | The audit migrations, waiver chain and provider client are on `main`. Applying the migrations to Neon, a live provider call, and the Forge-to-backend gate still need evidence. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
@@ -29,12 +29,16 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Finish the Teamwork Graph spike by saving and running the query by key once app access is available. Next assigned checks are Jira agent connector assignability and Bitbucket's merge check. |
+| Anurag | 0 | Check whether Bitbucket exposes a custom merge check. Finish the Jira assignment when a SpecFirewall test issue is available and save the Teamwork Graph query once app access is in place. |
 | Anurag | 1 | Start with the `compiled_adrs` and `preflight_contracts` schema and migration. Coordinate the next migration number with Sahil. Then prepare the backend deployment and CI path within the no-spend rule. Add Forge remote config after the registered app ID and backend URL are available. |
 | Sahil | 0–1 | Confirm the status of demo seeding and Forge app registration and share the app ID and contributor setup when ready. Check the MCP and Forge Remote spikes, coordinate Neon migrations, and record a live waiver-chain concurrency check. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-06 IST · Anurag + Codex · Phase 0 Jira agent spike
+
+Confirmed `rovo-spike` can be selected in a Jira draft on the demo site. `PAY-42` did not show up in the search, so assignment on a saved SpecFirewall issue is pending. Next check: Bitbucket merge check.
 
 ### 2026-12-06 IST · Anurag + Codex · Phase 0 Teamwork Graph spike
 
