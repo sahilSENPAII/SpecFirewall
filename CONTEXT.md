@@ -14,8 +14,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil reports Bitbucket workspace access is restored. The demo repo merge check is pending. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Backend deployment, live database and provider checks, and Forge-to-backend integration are pending. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` via the admin email (2026-12-07). The workspace is Premium, and Custom merge checks are available but not yet enabled. The demo repo merge check is pending. Demo data is seeded. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 9 backend tests pass against the test branch, including concurrency. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -23,18 +23,22 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
-| Sahil | — | No active claim recorded. |
+| Sahil | 0–1 | `rovo:mcp` and Forge Remote spikes, then stubs for `GET /verdict/{commit_sha}` and `POST /waiver`. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Run the Bitbucket merge-check spike once the demo repo link is available. Run the saved Teamwork Graph query from the deployed Forge app. |
+| Anurag | 0 | Install the merge check spike on `demo-repo`, enable Custom merge checks, and test Required. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
-| Sahil | 0–1 | Forge app registered and Anurag added as a contributor. Confirm demo seeding, check MCP and Forge Remote, coordinate Neon migrations, and verify waiver-chain concurrency. |
+| Sahil | 0–1 | Run the `rovo:mcp` and Forge Remote spikes and check `forge environments create`. Add stubs for `GET /verdict/{commit_sha}` and `POST /waiver`. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Sahil · Phases 0–1 access, data and providers
+
+Registered the Forge app (app ID on `main` in `9191819`) and added Anurag as an Admin contributor and as site admin on `one-atlas-zhii`. Disabled the Bitbucket IP allowlist via the admin email. Seeded demo data: Confluence space `PAYARCH` with ADR-001 to ADR-005 labelled `adr`; Jira project `PAY` with epic `PAY-1` and stories `PAY-2`, `PAY-3`, `PAY-4` linked to the ADRs (`PAY-2` replaces `PAY-42`); Bitbucket project `Payments` with `demo-repo` on `main`. Applied migrations `001` and `002` to the Neon main database and a test branch, and the backend tests pass against the test branch. Updated the LLM models in `cc96400` and added each provider's error to `LLMUnavailable`. Updated spike results in `83066cb`. For Anurag: the next migration number is `003`, and local Neon access on Jio networks needs the `/etc/resolver/neon.tech` DNS workaround.
 
 ### 2026-12-07 IST · Anurag + Codex · Phase 0 Jira assignment
 
