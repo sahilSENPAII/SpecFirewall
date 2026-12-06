@@ -19,6 +19,14 @@ def test_routes_return_503_without_database_url(monkeypatch):
     assert client.post("/waiver", json={"run_id": str(uuid.uuid4()), **WAIVER}).status_code == 503
 
 
+def test_routes_return_503_when_database_is_unreachable(monkeypatch):
+    monkeypatch.setattr(routes, "settings", Settings(database_url="postgresql://x:x@127.0.0.1:1/x"))
+    verdict = client.get("/verdict/abc")
+    waiver = client.post("/waiver", json={"run_id": str(uuid.uuid4()), **WAIVER})
+    assert (verdict.status_code, verdict.json()) == (503, {"detail": "database unavailable"})
+    assert (waiver.status_code, waiver.json()) == (503, {"detail": "database unavailable"})
+
+
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
 def test_verdict_and_waiver_against_database():
     import psycopg

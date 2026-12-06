@@ -23,7 +23,11 @@ router = APIRouter()
 def get_conn() -> Iterator[psycopg.Connection]:
     if not settings.database_url:
         raise HTTPException(status_code=503, detail="database is not configured: DATABASE_URL is not set")
-    with psycopg.connect(settings.database_url) as conn:
+    try:
+        conn = psycopg.connect(settings.database_url)
+    except psycopg.OperationalError:
+        raise HTTPException(status_code=503, detail="database unavailable") from None
+    with conn:
         yield conn
 
 

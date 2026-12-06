@@ -24,7 +24,7 @@ Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`
 
 Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
 
-Errors: `404` with `{"detail": "no verdict for commit"}` when no run exists for the commit; `503` when the backend has no database configured.
+Errors: `404` with `{"detail": "no verdict for commit"}` when no run exists for the commit; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
 ## `POST /waiver`
 
@@ -32,7 +32,7 @@ Request: `run_id`, `adr_page_id`, `approver_account_id`, `reason`.
 
 Response `200`: `waiver_id`, `prev_hash`, `entry_hash`, and `chain_valid` (result of re-verifying the whole waiver chain after the append).
 
-Errors: `404` with `{"detail": "no verification run with this run_id"}` when `run_id` is not a known verification run (including a value that is not a UUID); `422` when a request field is missing; `503` when the backend has no database configured.
+Errors: `404` with `{"detail": "no verification run with this run_id"}` when `run_id` is not a known verification run (including a value that is not a UUID); `422` when a request field is missing; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
 ## `POST /a2a/rpc`
 
