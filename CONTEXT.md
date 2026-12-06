@@ -14,8 +14,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` via the admin email (2026-12-07). The workspace is Premium, and Custom merge checks are available but not yet enabled. The demo repo merge check is pending. Demo data is seeded. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `sahil` in `585a299`, not yet on `main`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` via the admin email (2026-12-07). The workspace is Premium, and Custom merge checks are available but not yet enabled. The demo repo merge check is pending. Demo data is seeded. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -23,7 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
-| Sahil | 0–1 | `rovo:mcp` and Forge Remote spikes. |
+| Sahil | 0 | `rovo:mcp` spike done. The Forge Remote spike and the `forge environments create` check remain. |
 
 ## Next up
 
@@ -31,10 +31,14 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- | --- |
 | Anurag | 0 | Install the merge check spike on `demo-repo`, enable Custom merge checks, and test Required. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
-| Sahil | 0–1 | Merge `sahil` into `main` to bring in `585a299`. Run the `rovo:mcp` and Forge Remote spikes and check `forge environments create`. Freeze `shared/api_contracts.md` with Anurag. |
+| Sahil | 0–1 | Run the Forge Remote spike and check `forge environments create`. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Sahil · Phase 0 rovo:mcp spike
+
+Recorded the `rovo:mcp` spike as PASS in `shared/spike_results.md` in `1d45e48`. A throwaway app, `specfirewall-mcp-spike`, was deployed to the development environment and installed in Jira on `one-atlas-zhii`; its `rovo:mcp` module exposes Forge actions as tools. Claude Code called `fetch-comments` on `PAY-2` and got a valid response. An external client needs three steps first: a site admin turns on "Expose tools to MCP-compatible apps" under Connected apps (off by default), the client adds `https://mcp.atlassian.com/forge/<app uuid>` and completes OAuth, and each user gives a one-time Forge consent on the first tool call. The consent screen lists every scope in the manifest, so the real app should request only what its tools need, and it should define `app.rovo` metadata, which becomes required on 2027-01-05. Remaining: the Forge Remote spike and the `forge environments create` check. The Judge Setup Guide needs the admin toggle and the consent step. For Anurag: MCP tools 1-2 (`get_governing_adrs`, `get_preflight_contract`) should be Forge actions referenced by the single `rovo:mcp` module in the real app, alongside tools 3-4.
 
 ### 2026-12-07 IST · Sahil · Phase 1 database unavailable handling
 
