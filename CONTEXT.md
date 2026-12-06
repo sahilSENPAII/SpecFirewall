@@ -14,7 +14,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Sahil recorded that the Rovo spike agent appeared on the demo site. Remaining checks are tracked in the spike tracker. |
+| Phase 0 · Access checks | Sahil recorded that the Rovo spike agent appeared on the demo site. Anurag confirmed Teamwork Graph Query Builder returned one Jira row. Persisting the query is pending Forge app access. |
 | Phase 1 · Foundation | The audit migrations, waiver chain and provider client are on `main`. Applying the migrations to Neon, a live provider call, and the Forge-to-backend gate still need evidence. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
@@ -22,19 +22,23 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | — | No active claim recorded. |
+| Anurag | 0 | Teamwork Graph spike. Query execution verified in the demo site. Persisting and executing by query key pending Forge app contributor access. Evidence in `shared/spike_results.md`. |
 | Sahil | — | No active claim recorded. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Check Teamwork Graph Query Builder, assignability of the Jira agent connector, and Bitbucket's merge check on the demo site. Record the results. |
+| Anurag | 0 | Finish the Teamwork Graph spike by saving and running the query by key once app access is available. Next assigned checks are Jira agent connector assignability and Bitbucket's merge check. |
 | Anurag | 1 | Start with the `compiled_adrs` and `preflight_contracts` schema and migration. Coordinate the next migration number with Sahil. Then prepare the backend deployment and CI path within the no-spend rule. Add Forge remote config after the registered app ID and backend URL are available. |
 | Sahil | 0–1 | Confirm the status of demo seeding and Forge app registration and share the app ID and contributor setup when ready. Check the MCP and Forge Remote spikes, coordinate Neon migrations, and record a live waiver-chain concurrency check. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-06 IST · Anurag + Codex · Phase 0 Teamwork Graph spike
+
+Selected `one-atlas-zhii` in Query Builder and verified that a Jira work item query returned one row. The Save query dialog listed no Forge apps for the account, so no query key was issued. Updated `shared/spike_results.md`. Sahil owns Forge app registration and contributor setup. Anurag resumes the persisted query check once the app appears.
 
 ### 2026-12-06 IST · Anurag + Codex · Collaboration setup
 
