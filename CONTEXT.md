@@ -15,7 +15,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
 | Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` via the admin email (2026-12-07). The workspace is Premium, and Custom merge checks are available but not yet enabled. The demo repo merge check is pending. Demo data is seeded. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 9 backend tests pass against the test branch, including concurrency. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 11 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are implemented on `sahil` in `1dfa7f1`, not yet on `main`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -23,7 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
-| Sahil | 0–1 | `rovo:mcp` and Forge Remote spikes, then stubs for `GET /verdict/{commit_sha}` and `POST /waiver`. |
+| Sahil | 0–1 | `rovo:mcp` and Forge Remote spikes. |
 
 ## Next up
 
@@ -31,10 +31,14 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- | --- |
 | Anurag | 0 | Install the merge check spike on `demo-repo`, enable Custom merge checks, and test Required. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
-| Sahil | 0–1 | Run the `rovo:mcp` and Forge Remote spikes and check `forge environments create`. Add stubs for `GET /verdict/{commit_sha}` and `POST /waiver`. Freeze `shared/api_contracts.md` with Anurag. |
+| Sahil | 0–1 | Bring `sahil` into `main` through a PR. Run the `rovo:mcp` and Forge Remote spikes and check `forge environments create`. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Sahil · Phase 1 verdict and waiver endpoints
+
+Replaced the `501` placeholders for `GET /verdict/{commit_sha}` and `POST /waiver` in `backend/app/api/routes.py` with real handlers in `1dfa7f1`. `GET /verdict` returns the latest verification run for the commit as `run_id`, `status` and `violations`. `POST /waiver` checks the run exists, appends to the waiver chain, re-verifies the chain and returns `waiver_id`, `prev_hash`, `entry_hash` and `chain_valid`. Both return `404` for an unknown commit or run and `503` when `DATABASE_URL` is not set. Documented in `shared/api_contracts.md`. Added `backend/tests/test_routes.py`. All 11 backend tests pass against the Neon test branch. Remaining: merge into `main` and deploy the backend. For Anurag: the endpoints are real on `sahil` and reach `main` with the next PR. The merge check can call `GET /verdict` and the issue panel waiver button can call `POST /waiver` instead of using fixed stubs; treat `404` as no verdict or unknown run and `503` as backend not configured.
 
 ### 2026-12-07 IST · Sahil · Phases 0–1 access, data and providers
 
