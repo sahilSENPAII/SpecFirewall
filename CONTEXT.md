@@ -14,7 +14,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira draft selection works. Bitbucket workspace access is blocked by its IP allowlist. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil reports Bitbucket workspace access is restored. The demo repo merge check is pending. |
 | Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Backend deployment, live database and provider checks, and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
@@ -22,19 +22,23 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 0 | Teamwork Graph query saved. Forge execution by query key, a saved Jira assignment, and the Bitbucket merge check are pending. |
+| Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
 | Sahil | — | No active claim recorded. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Retry the Bitbucket merge check with workspace-approved network access. Finish Jira assignment when a test issue is available and run the saved Teamwork Graph query from the deployed Forge app. |
+| Anurag | 0 | Run the Bitbucket merge-check spike once the demo repo link is available. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
 | Sahil | 0–1 | Forge app registered and Anurag added as a contributor. Confirm demo seeding, check MCP and Forge Remote, coordinate Neon migrations, and verify waiver-chain concurrency. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Anurag + Codex · Phase 0 Jira assignment
+
+Assigned the seeded demo issue `PAY-2` to `rovo-spike` and confirmed the assignee persisted after reload. A deployment of SpecFirewall's own connector is still pending.
 
 ### 2026-12-06 IST · Anurag + Codex · Phase 1 backend health
 
