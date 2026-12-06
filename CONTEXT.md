@@ -15,7 +15,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
 | Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira draft selection works. Bitbucket workspace access is blocked by its IP allowlist. |
-| Phase 1 · Foundation | The audit migrations, waiver chain and provider client are on `main`. Applying the migrations to Neon, a live provider call, and the Forge-to-backend gate still need evidence. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Backend deployment, live database and provider checks, and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -30,11 +30,15 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Retry the Bitbucket merge check with workspace-approved network access. Finish Jira assignment when a test issue is available and run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Start with the `compiled_adrs` and `preflight_contracts` schema and migration. Coordinate the next migration number with Sahil. Then prepare the backend deployment and CI path within the no-spend rule. Add Forge remote config after the registered app ID and backend URL are available. |
+| Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
 | Sahil | 0–1 | Forge app registered and Anurag added as a contributor. Confirm demo seeding, check MCP and Forge Remote, coordinate Neon migrations, and verify waiver-chain concurrency. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-06 IST · Anurag + Codex · Phase 1 backend health
+
+Verified `GET /health` locally and in GitHub Actions on `main`. The backend health workflow is merged in `8ecbd40`. Backend deployment and Forge remote configuration are next.
 
 ### 2026-12-06 IST · Anurag + Codex · Phase 0 access update
 
