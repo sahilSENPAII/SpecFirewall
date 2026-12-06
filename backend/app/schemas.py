@@ -51,6 +51,12 @@ class VerificationResponse(BaseModel):
     latency_ms: int
 
 
+class VerdictResponse(BaseModel):
+    run_id: str
+    status: Literal["PASS", "BLOCKED", "NEEDS_REVIEW", "OVERRIDDEN"]
+    violations: list[dict[str, Any]]
+
+
 class WaiverRequest(BaseModel):
     run_id: str
     adr_page_id: str
