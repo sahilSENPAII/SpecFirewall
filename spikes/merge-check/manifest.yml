@@ -1,0 +1,20 @@
+app:
+  # forge register adds the ID for the separate spike app.
+  runtime:
+    name: nodejs22.x
+
+modules:
+  bitbucket:mergeCheck:
+    - key: specfirewall-spike
+      function: check
+      name: SpecFirewall merge spike
+      description: Verifies that Bitbucket enforces a required custom merge check.
+      triggers:
+        - on-merge
+  function:
+    - key: check
+      handler: index.check
+
+permissions:
+  scopes:
+    - read:pullrequest:bitbucket
