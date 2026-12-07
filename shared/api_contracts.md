@@ -44,7 +44,7 @@ Errors: `404` with `{"detail": "no verdict for commit"}` when no run exists for 
 
 Request: `run_id`, `adr_page_id`, `approver_account_id`, `reason`.
 
-Response `200`: `waiver_id`, `prev_hash`, `entry_hash`, and `chain_valid` (result of re-verifying the whole waiver chain after the append).
+Response `200`: `waiver_id`, `prev_hash`, `entry_hash`, `chain_valid` (result of re-verifying the whole waiver chain after the append), and `status`, the run's status after the waiver. A `BLOCKED` or `NEEDS_REVIEW` run becomes `OVERRIDDEN` once every ADR page with a `BLOCK` or needs-review finding in the run has a waiver; until then, and for any other status, `status` is unchanged. The status change is in the same transaction as the append, and `GET /verdict/{commit_sha}` returns it from then on.
 
 Errors: `404` with `{"detail": "no verification run with this run_id"}` when `run_id` is not a known verification run (including a value that is not a UUID); `422` when a request field is missing; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
@@ -74,3 +74,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 
 - 2026-12-07: v1 frozen by Sahil and Anurag.
 - 2026-12-07: every route except `GET /health` requires a Forge Invocation Token and returns `401` without a valid one (see Authentication). Agreed by Sahil and Anurag.
+- 2026-12-08: `POST /waiver` returns the run's `status` and sets the run to `OVERRIDDEN` once every ADR page with a `BLOCK` or needs-review finding has a waiver. Agreed by Sahil and Anurag.

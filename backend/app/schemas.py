@@ -69,4 +69,5 @@ class WaiverResponse(BaseModel):
     prev_hash: str
     entry_hash: str
     chain_valid: bool
+    status: Literal["PASS", "BLOCKED", "NEEDS_REVIEW", "OVERRIDDEN"]
 

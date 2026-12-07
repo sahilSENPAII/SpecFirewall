@@ -7,10 +7,15 @@ import uuid
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 import jwt
+import psycopg
+from psycopg.types.json import Jsonb
 import pytest
 
 from app.api import routes
+from app.ast_engine import calls_schema, diff_imports
 from app.core.config import Settings
+from app.llm import judge
+from app.llm.client import LLMUnavailable
 from app.main import app
 
 client = TestClient(app)
@@ -58,7 +63,12 @@ def test_valid_forge_token_passes(monkeypatch):
 )
 def test_invalid_forge_token_returns_401(authorization):
     headers = {"Authorization": authorization} if authorization else {}
-    for response in (client.get("/verdict/abc", headers=headers), client.post("/waiver", json={}, headers=headers)):
+    responses = (
+        client.get("/verdict/abc", headers=headers),
+        client.post("/waiver", json={}, headers=headers),
+        client.post("/verify-diff", json={}, headers=headers),
+    )
+    for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
 
 
@@ -78,8 +88,6 @@ def test_routes_return_503_when_database_is_unreachable(monkeypatch):
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
 def test_verdict_and_waiver_against_database():
-    import psycopg
-
     commit_sha = uuid.uuid4().hex
     old_run, new_run = str(uuid.uuid4()), str(uuid.uuid4())
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
@@ -104,3 +112,131 @@ def test_verdict_and_waiver_against_database():
     assert waiver.json()["chain_valid"] is True
     assert client.post("/waiver", json={"run_id": str(uuid.uuid4()), **WAIVER}, headers=AUTH).status_code == 404
     assert client.post("/waiver", json={"run_id": "not-a-uuid", **WAIVER}, headers=AUTH).status_code == 404
+
+
+DIFF = "--- a/services/checkout/python/app.py\n+++ b/services/checkout/python/app.py\n@@ -1 +1 @@\n-pass\n+cursor.execute(sql)\n"
+RULES = [
+    {"rule_id": "ADR-003-R1", "adr_page_id": "adr-3", "adr_version": 1, "tier": 1, "severity": "BLOCK", "rule": "Parameterized SQL only", "quote": "Parameterized SQL only"},
+    {"rule_id": "ADR-005-R1", "adr_page_id": "adr-5", "adr_version": 1, "tier": 2, "severity": "BLOCK", "rule": "No sync payment calls", "quote": "never make a synchronous call"},
+]
+BLOCK = {"rule_id": "ADR-003-R1", "adr_page_id": "adr-3", "severity": "BLOCK", "file": "services/checkout/python/app.py", "line": 1, "message": "SQL built from a string"}
+WARN = {**BLOCK, "adr_page_id": "adr-4", "severity": "WARN"}
+UNCITED = {"rule_id": "ADR-005-R1", "adr_page_id": "adr-5", "severity": "BLOCK", "file": "services/checkout/python/app.py", "line": 1, "message": "sync call", "citation_valid": False}
+
+
+@pytest.fixture
+def db():
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+        for migration in sorted((Path(__file__).parents[1] / "migrations").glob("*.sql")):
+            conn.execute(migration.read_text())
+        yield conn
+
+
+def insert_contract(db, issue_key, rules, age="0 seconds"):
+    contract_id = str(uuid.uuid4())
+    db.execute(
+        "INSERT INTO preflight_contracts (contract_id, jira_issue_key, resolved_adr_ids, owner_map_json,"
+        " governing_rules_json, contract_markdown, created_at) VALUES (%s, %s, %s, %s, %s, '', now() - %s::interval)",
+        (contract_id, issue_key, [rule["adr_page_id"] for rule in rules], Jsonb({}), Jsonb(rules), age),
+    )
+    return contract_id
+
+
+def fake_checks(monkeypatch, imports=(), schema=(), tier2=()):
+    calls = {}
+
+    def check_imports(diff, rules):
+        calls["tier1"] = (diff, rules)
+        return list(imports)
+
+    async def evaluate(hunks, rules):
+        calls["tier2"] = (hunks, rules)
+        if isinstance(tier2, Exception):
+            raise tier2
+        return list(tier2)
+
+    monkeypatch.setattr(diff_imports, "check", check_imports)
+    monkeypatch.setattr(calls_schema, "check", lambda diff, rules: list(schema))
+    monkeypatch.setattr(judge, "evaluate", evaluate)
+    return calls
+
+
+def post_verify(issue_key, commit_sha=None):
+    payload = {"issue_key": issue_key, "source": "bitbucket_pr", "unified_diff": DIFF, "pr_id": "7", "commit_sha": commit_sha}
+    response = client.post("/verify-diff", json=payload, headers=AUTH)
+    assert response.status_code == 200
+    return response.json()
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+@pytest.mark.parametrize(
+    ("imports", "schema", "tier2", "status", "tier2_status", "violations", "needs_review"),
+    [
+        ([], [], [], "PASS", "OK", [], []),
+        ([BLOCK], [], [], "BLOCKED", "OK", [BLOCK], []),
+        ([], [WARN], [], "PASS", "OK", [WARN], []),
+        ([], [WARN], [UNCITED], "NEEDS_REVIEW", "OK", [WARN], [UNCITED]),
+        ([BLOCK], [], LLMUnavailable("groq: timeout; gemini: timeout"), "BLOCKED", "TIER2_UNAVAILABLE", [BLOCK], []),
+        ([], [], LLMUnavailable("groq: timeout; gemini: timeout"), "PASS", "TIER2_UNAVAILABLE", [], []),
+    ],
+    ids=["pass", "blocked", "warn-only", "needs-review", "outage-tier1-block", "outage-alone"],
+)
+def test_verify_diff_status_and_run_row(db, monkeypatch, imports, schema, tier2, status, tier2_status, violations, needs_review):
+    calls = fake_checks(monkeypatch, imports, schema, tier2)
+    issue_key, commit_sha = f"TEST-{uuid.uuid4().hex[:8]}", uuid.uuid4().hex
+    insert_contract(db, issue_key, [], age="1 minute")
+    contract_id = insert_contract(db, issue_key, RULES)
+
+    result = post_verify(issue_key, commit_sha)
+
+    assert {key: result[key] for key in ("status", "tier2_status", "violations", "needs_review")} == {
+        "status": status,
+        "tier2_status": tier2_status,
+        "violations": violations,
+        "needs_review": needs_review,
+    }
+    assert calls == {"tier1": (DIFF, [RULES[0]]), "tier2": ([{"diff": DIFF}], [RULES[1]])}
+    row = db.execute(
+        "SELECT source, pr_id, jira_issue_key, commit_sha, status, violations_json, tier2_status, latency_ms, contract_id"
+        " FROM verification_runs WHERE run_id = %s",
+        (result["run_id"],),
+    ).fetchone()
+    assert row == ("bitbucket_pr", "7", issue_key, commit_sha, status, violations + needs_review, tier2_status, result["latency_ms"], uuid.UUID(contract_id))
+    assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == status
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_verify_diff_falls_back_to_compiled_adrs_without_contract(db, monkeypatch):
+    calls = fake_checks(monkeypatch)
+    adr_page_id = f"adr-{uuid.uuid4().hex[:8]}"
+    rule = {**RULES[1], "adr_page_id": adr_page_id}
+    db.execute(
+        "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
+        " compiled_rules_json, raw_text_hash) VALUES (%s, 1, 'test', 'acct-1', %s, %s, 'hash')",
+        (adr_page_id, ["services/**"], Jsonb({"rules": [rule]})),
+    )
+    try:
+        result = post_verify(f"TEST-{uuid.uuid4().hex[:8]}")
+    finally:
+        db.execute("DELETE FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,))
+
+    assert (result["status"], result["tier2_status"]) == ("PASS", "OK")
+    assert rule in calls["tier2"][1]
+    contract_id = db.execute("SELECT contract_id FROM verification_runs WHERE run_id = %s", (result["run_id"],)).fetchone()[0]
+    assert contract_id is None
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_waivers_for_every_blocking_adr_override_the_run(db, monkeypatch):
+    fake_checks(monkeypatch, imports=[BLOCK], schema=[WARN], tier2=[UNCITED])
+    issue_key, commit_sha = f"TEST-{uuid.uuid4().hex[:8]}", uuid.uuid4().hex
+    insert_contract(db, issue_key, RULES)
+    run_id = post_verify(issue_key, commit_sha)["run_id"]
+
+    first = client.post("/waiver", json={**WAIVER, "run_id": run_id, "adr_page_id": "adr-3"}, headers=AUTH)
+    assert (first.status_code, first.json()["status"]) == (200, "BLOCKED")
+    assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "BLOCKED"
+
+    second = client.post("/waiver", json={**WAIVER, "run_id": run_id, "adr_page_id": "adr-5"}, headers=AUTH)
+    assert (second.status_code, second.json()["status"], second.json()["chain_valid"]) == (200, "OVERRIDDEN", True)
+    assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "OVERRIDDEN"

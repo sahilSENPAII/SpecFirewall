@@ -7,12 +7,14 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 import jwt
 import psycopg
 
+from app.ast_engine import orchestrator
 from app.core.config import settings
 from app.db.waiver_chain import append_waiver, verify_chain
 from app.schemas import (
     CompileADRRequest,
     ContractRequest,
     VerdictResponse,
+    VerificationResponse,
     VerifyDiffRequest,
     WaiverRequest,
     WaiverResponse,
@@ -71,8 +73,8 @@ def build_contract(payload: ContractRequest) -> None:
 
 
 @router.post("/verify-diff", tags=["verification"])
-def verify_diff(payload: VerifyDiffRequest) -> None:
-    _not_implemented("Diff verification")
+async def verify_diff(payload: VerifyDiffRequest, conn: psycopg.Connection = Depends(get_conn)) -> VerificationResponse:
+    return await orchestrator.verify_diff(conn, payload)
 
 
 @router.get("/verdict/{commit_sha}", tags=["verification"])
@@ -97,11 +99,21 @@ def create_waiver(payload: WaiverRequest, conn: psycopg.Connection = Depends(get
     if conn.execute("SELECT 1 FROM verification_runs WHERE run_id = %s", (run_id,)).fetchone() is None:
         raise HTTPException(status_code=404, detail="no verification run with this run_id")
     entry = append_waiver(conn, run_id, payload.adr_page_id, payload.approver_account_id, payload.reason)
+    # Same transaction as the append; the chain lock is held until commit, so concurrent waivers see each other.
+    status, findings = conn.execute(
+        "SELECT status, violations_json FROM verification_runs WHERE run_id = %s", (run_id,)
+    ).fetchone()
+    blocking = {f.get("adr_page_id") for f in findings if f.get("severity") == "BLOCK" or not f.get("citation_valid", True)}
+    waived = {adr for (adr,) in conn.execute("SELECT adr_page_id FROM waiver_audit_log WHERE run_id = %s", (run_id,))}
+    if status in ("BLOCKED", "NEEDS_REVIEW") and blocking and blocking <= waived:
+        status = "OVERRIDDEN"
+        conn.execute("UPDATE verification_runs SET status = %s WHERE run_id = %s", (status, run_id))
     chain_valid, _ = verify_chain(conn)
     return WaiverResponse(
         waiver_id=entry["waiver_id"],
         prev_hash=entry["prev_hash"],
         entry_hash=entry["entry_hash"],
         chain_valid=chain_valid,
+        status=status,
     )
 
