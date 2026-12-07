@@ -39,6 +39,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-08 IST · Anurag and Sahil · Phase 1 installation ARI check
+
+Sahil reported that the signed `sahil-dev` verdict probe reached the handler and returned `503` because `DATABASE_URL` was unset. Anurag removed the bare UUID from the Render allowlist and redeployed `e808bbd`; `/health` returned `200` and the unsigned verdict probe returned `401`. Sahil will repeat the signed probe with the ARI-only allowlist before Anurag connects shared Neon.
+
 ### 2026-12-08 IST · Anurag · Phase 1 Render FIT deployment
 
 Configured `FORGE_APP_ID` and `FORGE_INSTALLATION_IDS` for the `sahil-dev` Jira installation and deployed Render from `main` at `a176c10`, which includes `790c9d2`. Public `GET /health` returned `200`, and unsigned `GET /verdict/fit-check` returned `401`. The signed `sahil-dev` call is pending. Keep shared `DATABASE_URL` unset until that call reaches the verdict handler.
