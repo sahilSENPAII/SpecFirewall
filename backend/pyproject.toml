@@ -11,6 +11,7 @@ dependencies = [
   "fastapi",
   "httpx",
   "jsonschema",
+  "pyjwt[crypto]",
   "uvicorn[standard]",
   "pydantic",
   "psycopg[binary,pool]",

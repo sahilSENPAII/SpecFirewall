@@ -4,6 +4,12 @@ Agreed by Sahil and Anurag on 2026-12-07. Any change after this needs both Sahil
 
 Base URL: `https://specfirewall.onrender.com` (Render Free). A Forge `scheduledTrigger` (`fiveMinute`) calls `GET /health` to keep it awake, so the merge check never hits a cold start.
 
+## Authentication
+
+Every route except `GET /health` requires a Forge Invocation Token (FIT). Forge Remote sends it when the app calls the backend with `invokeRemote("specfirewall-backend", ...)`, as `Authorization: Bearer <token>`. The backend verifies the RS256 signature against Forge's JWKS (`https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json`), the issuer `forge/invocation-token`, the audience and `app.id` (both equal to the app ID `ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84`, setting `FORGE_APP_ID`), and the expiry.
+
+Errors: `401` with `{"detail": "invalid forge invocation token"}` when the header is missing or the token fails any check. Direct calls without `invokeRemote` (for example `curl`) get this `401` on every route except `/health`.
+
 ## `POST /compile-adr`
 
 Request: `page_id`, `version`, `title`, `body_text`, `owner_account_id`.
@@ -67,3 +73,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 ## Changes
 
 - 2026-12-07: v1 frozen by Sahil and Anurag.
+- 2026-12-07: every route except `GET /health` requires a Forge Invocation Token and returns `401` without a valid one (see Authentication). Agreed by Sahil and Anurag.

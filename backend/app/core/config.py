@@ -12,6 +12,7 @@ class Settings:
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    forge_app_id: str = os.getenv("FORGE_APP_ID", "ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84")
 
 
 settings = Settings()

@@ -3,7 +3,8 @@
 from collections.abc import Iterator
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+import jwt
 import psycopg
 
 from app.core.config import settings
@@ -17,7 +18,31 @@ from app.schemas import (
     WaiverResponse,
 )
 
-router = APIRouter()
+FORGE_JWKS_URL = "https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json"
+# Caches the key set for 5 minutes and refetches when a token names an unknown key id.
+jwks_client = jwt.PyJWKClient(FORGE_JWKS_URL)
+
+
+def verify_forge_invocation_token(authorization: str | None = Header(default=None)) -> None:
+    scheme, _, token = (authorization or "").partition(" ")
+    try:
+        if scheme.lower() != "bearer" or not token:
+            raise jwt.InvalidTokenError("missing bearer token")
+        claims = jwt.decode(
+            token,
+            jwks_client.get_signing_key_from_jwt(token).key,
+            algorithms=["RS256"],
+            audience=settings.forge_app_id,
+            issuer="forge/invocation-token",
+            options={"require": ["exp", "iss", "aud"]},
+        )
+        if claims.get("app", {}).get("id") != settings.forge_app_id:
+            raise jwt.InvalidTokenError("app.id does not match")
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="invalid forge invocation token") from None
+
+
+router = APIRouter(dependencies=[Depends(verify_forge_invocation_token)])
 
 
 def get_conn() -> Iterator[psycopg.Connection]:
