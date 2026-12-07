@@ -13,6 +13,7 @@ dependencies = [
   "jsonschema",
   "uvicorn[standard]",
   "pydantic",
+  "PyJWT[crypto]>=2.12.1",
   "psycopg[binary,pool]",
   "tree-sitter",
   "tree-sitter-python",

@@ -12,6 +12,10 @@ class Settings:
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    forge_app_id: str = os.getenv("FORGE_APP_ID", "").strip()
+    forge_installation_ids: tuple[str, ...] = tuple(
+        value.strip() for value in os.getenv("FORGE_INSTALLATION_IDS", "").split(",") if value.strip()
+    )
 
 
 settings = Settings()
