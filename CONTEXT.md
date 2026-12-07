@@ -39,6 +39,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-08 IST · Anurag · Phase 1 FIT branch reconciliation
+
+Recorded the superseded FIT draft `71f2ec2` in merge `b815124` and verified that the merge retained the exact tree of `cac2ac7`. Fast-forwarded `Anurag` to the combined history. The combined FIT implementation in `790c9d2` is the version to build on.
+
 ### 2026-12-08 IST · Anurag and Sahil · Phase 1 Render database configuration
 
 Sahil confirmed the signed `sahil-dev` probe passed with only the installation ARI allowed and reached the verdict handler at 02:10 IST. Anurag added shared `DATABASE_URL` in Render and reported the redeploy live. After the redeploy, public `GET /health` returned `200` and unsigned `GET /verdict/fit-check` returned `401`. Gate 1 remains pending: make a signed Forge request, verify reads and writes across all four Neon tables, and validate Groq JSON from the deployed backend.
