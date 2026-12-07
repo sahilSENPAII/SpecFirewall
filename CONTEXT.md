@@ -5,7 +5,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 ## Working together
 
 1. Check `main` and the other person's claims before starting. Add your claim under **In progress** with phase and expected files, then publish it on `main` so the other person can see it.
-2. Work on your own branch in VS Code. Bring code into `main` through a PR. Publish updates to this file and `AGENTS.md` directly on `main` as docs-only commits.
+2. Work on your own branch in VS Code. Merge your branch straight into `main`. Publish updates to this file and `AGENTS.md` directly on `main` as docs-only commits.
 3. After each meaningful change or handoff, update the current state, claims and next steps. Put the newest log entry first. Keep both entries if concurrent edits overlap.
 4. At the team sync, review what merged, which shared files or contracts need changes, and what is blocking the next phase.
 
@@ -14,27 +14,51 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is now saved under SpecFirewall. Execution by query key from Forge is pending. Jira saved `PAY-2` with `rovo-spike` as assignee. Sahil reports Bitbucket workspace access is restored. The demo repo merge check is pending. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Backend deployment, live database and provider checks, and Forge-to-backend integration are pending. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is saved under SpecFirewall; execution by query key from Forge is pending. Jira `PAY-2` is assigned to `rovo-spike`. Demo data is seeded. Required Bitbucket merge-check behavior passed on the disposable `merge-spike-sandbox` PR after the unset-result fail case blocked it. Testing on `demo-repo` remains pending. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `sahil` in `5ccd068`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Forge execution by query key and the Bitbucket merge check are pending. |
-| Sahil | — | No active claim recorded. |
+| Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
+| Sahil | 0 | `rovo:mcp` spike and `forge environments create` check done. The Forge Remote spike remains. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Run the Bitbucket merge-check spike once the demo repo link is available. Run the saved Teamwork Graph query from the deployed Forge app. |
+| Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
-| Sahil | 0–1 | Forge app registered and Anurag added as a contributor. Confirm demo seeding, check MCP and Forge Remote, coordinate Neon migrations, and verify waiver-chain concurrency. |
+| Sahil | 0–1 | Run the Forge Remote spike. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Anurag + Codex · Phase 0 Bitbucket Required merge-check spike
+
+On the disposable `one-atlas-zhii/merge-spike-sandbox`, the Required `SpecFirewall merge spike` check blocked PR #1 while `SPIKE_RESULT` was unset. After Sahil set it to `pass` and redeployed the development app, retrying the same PR merged it; Bitbucket showed `1 of 1 check passed` and `SpecFirewall spike passed.` The real implementation and validation on `demo-repo` remain pending.
+
+### 2026-12-07 IST · Sahil · Phases 0–1 connect timeout, direct merges and Forge environments
+
+Added `connect_timeout=5` to the per-request database connection in `backend/app/api/routes.py`, so an unresponsive database returns the existing `503` within about 5 seconds, and changed `AGENTS.md` to describe direct merges into `main` (rebase on `origin/main`, then fast-forward) instead of PRs, in `5ccd068` on `sahil`. Verified: all 12 backend tests pass against the Neon test branch, and a request against a non-responding address returned `503` after 5.0 seconds. Recorded the `forge environments create` check as PASS in `shared/spike_results.md`: `sahil-dev` and `anurag-dev` exist for the SpecFirewall app alongside `development`, `staging` and `production`. Remaining: the Forge Remote spike. For Anurag: deploy with `forge deploy -e anurag-dev`; the shared `development` environment is deployed only from `main` at gates. Merge your branch straight into `main` after rebasing on `origin/main`.
+
+### 2026-12-07 IST · Sahil · Phase 0 rovo:mcp spike
+
+Recorded the `rovo:mcp` spike as PASS in `shared/spike_results.md` in `1d45e48`. A throwaway app, `specfirewall-mcp-spike`, was deployed to the development environment and installed in Jira on `one-atlas-zhii`; its `rovo:mcp` module exposes Forge actions as tools. Claude Code called `fetch-comments` on `PAY-2` and got a valid response. An external client needs three steps first: a site admin turns on "Expose tools to MCP-compatible apps" under Connected apps (off by default), the client adds `https://mcp.atlassian.com/forge/<app uuid>` and completes OAuth, and each user gives a one-time Forge consent on the first tool call. The consent screen lists every scope in the manifest, so the real app should request only what its tools need, and it should define `app.rovo` metadata, which becomes required on 2027-01-05. Remaining: the Forge Remote spike and the `forge environments create` check. The Judge Setup Guide needs the admin toggle and the consent step. For Anurag: MCP tools 1-2 (`get_governing_adrs`, `get_preflight_contract`) should be Forge actions referenced by the single `rovo:mcp` module in the real app, alongside tools 3-4.
+
+### 2026-12-07 IST · Sahil · Phase 1 database unavailable handling
+
+`GET /verdict/{commit_sha}` and `POST /waiver` now return `503` with `{"detail": "database unavailable"}` when the database cannot be reached at connect time (bad host, DNS failure, Neon down), instead of `500`, in `585a299` on `sahil`. Only connection errors are mapped; errors inside the handlers are unchanged. Updated `shared/api_contracts.md` and added a test that points `DATABASE_URL` at an unreachable host. All 12 backend tests pass against the Neon test branch. Remaining: merge `sahil` into `main` and deploy the backend. For Anurag: a `503` from these endpoints now means the backend has no database configured or cannot reach it, never a verdict.
+
+### 2026-12-07 IST · Sahil · Phase 1 verdict and waiver endpoints
+
+Replaced the `501` placeholders for `GET /verdict/{commit_sha}` and `POST /waiver` in `backend/app/api/routes.py` with real handlers in `1dfa7f1`. `GET /verdict` returns the latest verification run for the commit as `run_id`, `status` and `violations`. `POST /waiver` checks the run exists, appends to the waiver chain, re-verifies the chain and returns `waiver_id`, `prev_hash`, `entry_hash` and `chain_valid`. Both return `404` for an unknown commit or run and `503` when `DATABASE_URL` is not set. Documented in `shared/api_contracts.md`. Added `backend/tests/test_routes.py`. All 11 backend tests pass against the Neon test branch. Remaining: merge into `main` and deploy the backend. For Anurag: the endpoints are real on `sahil` and reach `main` with the next merge. The merge check can call `GET /verdict` and the issue panel waiver button can call `POST /waiver` instead of using fixed stubs; treat `404` as no verdict or unknown run and `503` as backend not configured.
+
+### 2026-12-07 IST · Sahil · Phases 0–1 access, data and providers
+
+Registered the Forge app (app ID on `main` in `9191819`) and added Anurag as an Admin contributor and as site admin on `one-atlas-zhii`. Disabled the Bitbucket IP allowlist via the admin email. Seeded demo data: Confluence space `PAYARCH` with ADR-001 to ADR-005 labelled `adr`; Jira project `PAY` with epic `PAY-1` and stories `PAY-2`, `PAY-3`, `PAY-4` linked to the ADRs (`PAY-2` replaces `PAY-42`); Bitbucket project `Payments` with `demo-repo` on `main`. Applied migrations `001` and `002` to the Neon main database and a test branch, and the backend tests pass against the test branch. Updated the LLM models in `cc96400` and added each provider's error to `LLMUnavailable`. Updated spike results in `83066cb`. For Anurag: the next migration number is `003`, and local Neon access on Jio networks needs the `/etc/resolver/neon.tech` DNS workaround.
 
 ### 2026-12-07 IST · Anurag + Codex · Phase 0 Jira assignment
 

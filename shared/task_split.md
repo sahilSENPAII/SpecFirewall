@@ -70,7 +70,7 @@ Anurag installs his own spike apps on the demo site (he is site admin there). Re
 **Sahil (priority order)**
 1. Seed demo data on the demo site (blocks everyone):
    - Confluence space with 5 ADR pages labelled `adr` (texts from `demo-repo/adrs/`)
-   - Jira space `PAY`: 1 epic, 3 tickets including `PAY-42`, linked to the ADR pages
+   - Jira space `PAY`: 1 epic, 3 tickets including `PAY-2`, linked to the ADR pages
    - Bitbucket repo `demo-repo` with the checkout (Python) and payments (TS) service
 2. Neon project; apply `001_audit_tables.sql`; run the DB concurrency test
 3. Audit tables, waiver hash chain, LLM client (Claude Code prompt, Phase 1 commit)
@@ -94,7 +94,7 @@ Anurag installs his own spike apps on the demo site (he is site admin there). Re
 | Confluence page trigger for `adr` pages → `/compile-adr` | `compiler_tier2.py` (semantic rules, BLOCK/WARN, exact quote) |
 | `compiler_tier1.py` + verbatim quote validator | `POST /compile-adr`: hash, cache skip, merge tiers, validate, upsert |
 
-**Gate 2 (Dec 9 night):** saving an ADR updates Neon within 3 s; TWG returns ADRs and owners for `PAY-42`.
+**Gate 2 (Dec 9 night):** saving an ADR updates Neon within 3 s; TWG returns ADRs and owners for `PAY-2`.
 
 ### Phase 3 — AST engine and judge (Dec 10 – Dec 12)
 
