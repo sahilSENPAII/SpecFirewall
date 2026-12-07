@@ -9,6 +9,8 @@
   "scripts": {
     "deploy": "forge deploy",
     "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0"
   }
 }
-

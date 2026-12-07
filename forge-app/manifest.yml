@@ -1,9 +1,19 @@
-# Scaffold only. Replace the app ID with the value from `forge create` and add
-# module declarations, scopes, remotes, and resolvers as integrations are built.
 app:
   id: ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84
   runtime:
-    name: nodejs22.x
-modules: {}
+    name: nodejs24.x
+modules:
+  scheduledTrigger:
+    - key: backend-keepalive
+      function: keepalive
+      interval: fiveMinute
+  function:
+    - key: keepalive
+      handler: backend/keepalive.run
+remotes:
+  - key: specfirewall-backend
+    baseUrl: https://specfirewall.onrender.com
+    operations:
+      - compute
 permissions:
   scopes: []
