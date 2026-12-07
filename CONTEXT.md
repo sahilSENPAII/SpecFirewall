@@ -14,8 +14,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase | Status |
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
-| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is saved under SpecFirewall; execution by query key from Forge is pending. Jira `PAY-2` is assigned to `rovo-spike`. Demo data is seeded. Required Bitbucket merge-check behavior passed on the disposable `merge-spike-sandbox` PR after the unset-result fail case blocked it. Testing on `demo-repo` remains pending. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `sahil` in `5ccd068`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. The backend is live on Render Free. Forge-to-backend integration is pending. |
+| Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is saved under SpecFirewall; execution by query key from Forge is pending. Jira `PAY-2` is assigned to `rovo-spike`. Demo data is seeded. Sahil disabled the Bitbucket IP allowlist on `one-atlas-zhii` (2026-12-07). Required Bitbucket merge-check behavior passed on the disposable `merge-spike-sandbox` PR after the unset-result fail case blocked it. Testing on `demo-repo` remains pending. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `main` in `5ccd068`. API contracts v1 are frozen in `e5a19df` on `sahil`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. The backend is live on Render Free at `https://specfirewall.onrender.com`. Forge-to-backend integration is pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -23,7 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Sahil | 0 | `rovo:mcp` spike and `forge environments create` check done. The Forge Remote spike remains. |
+| Sahil | 0–1 | `rovo:mcp` spike and `forge environments create` check done, and API contracts v1 frozen. The Forge Remote spike remains. |
 
 ## Next up
 
@@ -31,10 +31,14 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- | --- |
 | Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
 | Anurag | 1 | Render Free backend is live and `/health` responds. Coordinate the Forge remote and database access with Sahil. Agree on the next migration number before adding `compiled_adrs` and `preflight_contracts`. |
-| Sahil | 0–1 | Run the Forge Remote spike. Freeze `shared/api_contracts.md` with Anurag. |
-| Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
+| Sahil | 0–1 | Run the Forge Remote spike. |
+| Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Sahil · Phase 1 API contracts v1
+
+Froze `shared/api_contracts.md` as v1, agreed with Anurag, in `e5a19df` on `sahil`. Further changes need both owners and a dated entry under **Changes** at the end of the file; `POST /a2a/rpc` stays unfrozen until Phase 4. Added the base URL `https://specfirewall.onrender.com` (Render Free), the merge check rules, the `FAIL_OPEN` break-glass and the Tier 2 outage policy. `tier2_status` uses the database values `OK`, `TIER2_UNAVAILABLE` and `SKIPPED`. Documentation only; no code or tests changed. For Anurag: the Required merge check calls `GET /verdict/{commit_sha}`, allows `PASS` and `OVERRIDDEN`, blocks `BLOCKED` (with ADR citations) and `NEEDS_REVIEW`, blocks a `404` as verification pending, and blocks a `503`, other `5xx`, a timeout or an unreachable backend as backend unavailable. `FAIL_OPEN=true` (a Forge variable, changed by redeploy) allows only the backend-unavailable case, and every merge it allows, plus each switch on or off with time and person, goes to Forge storage (KVS) and Forge logs. A Forge `scheduledTrigger` (`fiveMinute`) calls `GET /health` to keep the backend awake. If both models fail, Tier 1 still runs and blocks on its own violations, and a run is never `BLOCKED` only because Tier 2 is down.
 
 ### 2026-12-07 IST · Anurag · Phase 1 orchestrator stubs and schema draft
 
