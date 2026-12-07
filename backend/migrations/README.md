@@ -2,14 +2,11 @@
 
 Add versioned SQL migrations here after the team freezes the table and column contract. The initial schema targets `compiled_adrs`, `preflight_contracts`, `verification_runs` (including a `commit_sha` lookup index), and `waiver_audit_log`. Waiver writes must serialize access to the chain head.
 
-## Draft for migration 003
+## Migration 003: ADRs and preflight contracts
 
-Review this draft with the compiler and contract builder owners before turning it into migration SQL.
+Apply `003_adr_contracts.sql` after `001` and `002`. The writer supplies the contract UUID. Existing verification runs and runs without a contract can leave `verification_runs.contract_id` null.
 
-| Table | Proposed columns |
-| --- | --- |
-| `compiled_adrs` | `adr_page_id text` (primary key), `confluence_version text`, `title text`, `owner_account_id text`, `module_patterns text[]`, `compiled_rules_json jsonb`, `raw_text_hash text`, `updated_at timestamptz` |
-| `preflight_contracts` | `contract_id uuid` (primary key), `jira_issue_key text`, `epic_key text` (nullable), `resolved_adr_ids text[]`, `owner_map_json jsonb`, `contract_markdown text`, `created_at timestamptz` |
+`compiled_adrs` stores the current compiled ADR per Confluence page ID. Compare its integer `confluence_version` with the rule snapshot’s `adr_version` to detect stale contracts.
 
-The compiler can look up the current ADR by page ID and compare its text hash before recompiling. The contract builder can keep multiple contracts per issue and retrieve the latest using an index on `(jira_issue_key, created_at DESC)`. Confirm whether the contract needs to persist structured governing rules and owners for later reads alongside the rendered Markdown.
+`preflight_contracts.governing_rules_json` stores a build-time snapshot. Each rule contains `rule_id`, `adr_page_id`, `adr_version`, `tier`, `severity`, `rule`, and the exact ADR `quote`. `owner_map_json` maps each ADR page ID to `account_id`, `display_name`, and `team`. Keep previous contracts so runs can reference the version they used. The `(jira_issue_key, created_at DESC)` index supports finding the latest contract for an issue.
 
