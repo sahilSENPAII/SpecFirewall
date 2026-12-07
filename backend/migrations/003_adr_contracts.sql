@@ -1,4 +1,4 @@
-CREATE TABLE compiled_adrs (
+CREATE TABLE IF NOT EXISTS compiled_adrs (
     adr_page_id text PRIMARY KEY,
     confluence_version integer NOT NULL,
     title text NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE compiled_adrs (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE preflight_contracts (
+CREATE TABLE IF NOT EXISTS preflight_contracts (
     contract_id uuid PRIMARY KEY,
     jira_issue_key text NOT NULL,
     epic_key text,
@@ -20,8 +20,8 @@ CREATE TABLE preflight_contracts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX preflight_contracts_issue_created_idx
+CREATE INDEX IF NOT EXISTS preflight_contracts_issue_created_idx
     ON preflight_contracts (jira_issue_key, created_at DESC);
 
 ALTER TABLE verification_runs
-    ADD COLUMN contract_id uuid REFERENCES preflight_contracts (contract_id);
+    ADD COLUMN IF NOT EXISTS contract_id uuid REFERENCES preflight_contracts (contract_id);
