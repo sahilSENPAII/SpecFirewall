@@ -13,6 +13,7 @@ import pytest
 
 from app.api import routes
 from app.ast_engine import calls_schema, diff_imports
+from app.core import forge_auth
 from app.core.config import Settings
 from app.llm import judge
 from app.llm.client import LLMUnavailable
@@ -22,29 +23,41 @@ client = TestClient(app)
 WAIVER = {"adr_page_id": "adr-1", "approver_account_id": "acct-1", "reason": "approved exception"}
 FORGE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 APP_ID = Settings().forge_app_id
+INSTALLATION_ID = "ari:cloud:ecosystem::installation/test-installation"
 
 
-def forge_token(key=FORGE_KEY, **claims):
+def forge_token(key=FORGE_KEY, algorithm="RS256", kid="test-key", **claims):
     now = int(time.time())
-    payload = {"iss": "forge/invocation-token", "aud": APP_ID, "app": {"id": APP_ID}, "iat": now, "nbf": now, "exp": now + 3600}
-    return jwt.encode(payload | claims, key, algorithm="RS256")
+    payload = {
+        "iss": "forge/invocation-token",
+        "aud": APP_ID,
+        "app": {"id": APP_ID, "installationId": INSTALLATION_ID},
+        "iat": now,
+        "nbf": now,
+        "exp": now + 3600,
+    }
+    return jwt.encode(payload | claims, key, algorithm=algorithm, headers={"kid": kid} if kid else None)
 
 
 AUTH = {"Authorization": f"Bearer {forge_token()}"}
 
 
 @pytest.fixture(autouse=True)
-def forge_jwks(monkeypatch):
-    monkeypatch.setattr(routes, "jwks_client", SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=FORGE_KEY.public_key())))
+def forge_config(monkeypatch):
+    monkeypatch.setattr(forge_auth, "settings", Settings(forge_installation_ids=(INSTALLATION_ID,)))
+    monkeypatch.setattr(forge_auth, "jwks_client", SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=FORGE_KEY.public_key())))
 
 
 def test_health_needs_no_token():
     assert client.get("/health").status_code == 200
 
 
-def test_valid_forge_token_passes(monkeypatch):
+@pytest.mark.parametrize("expires_in", [3600, -5], ids=["valid", "expired-within-leeway"])
+def test_valid_forge_token_passes(monkeypatch, expires_in):
     monkeypatch.setattr(routes, "settings", Settings(database_url=None))
-    assert client.get("/verdict/abc", headers=AUTH).status_code == 503
+    token = forge_token(exp=int(time.time()) + expires_in)
+    response = client.get("/verdict/abc", headers={"Authorization": f"Bearer {token}"})
+    assert response.json() == {"detail": "database is not configured: DATABASE_URL is not set"}
 
 
 @pytest.mark.parametrize(
@@ -54,12 +67,31 @@ def test_valid_forge_token_passes(monkeypatch):
         forge_token(),
         f"Bearer {forge_token(aud='ari:cloud:ecosystem::app/other')}",
         f"Bearer {forge_token(iss='someone-else')}",
-        f"Bearer {forge_token(app={'id': 'ari:cloud:ecosystem::app/other'})}",
+        f"Bearer {forge_token(app={'id': 'ari:cloud:ecosystem::app/other', 'installationId': INSTALLATION_ID})}",
+        f"Bearer {forge_token(app={'id': APP_ID, 'installationId': 'ari:cloud:ecosystem::installation/other'})}",
+        f"Bearer {forge_token(app=None)}",
+        f"Bearer {forge_token(app='not-an-object')}",
+        f"Bearer {forge_token(algorithm='RS512')}",
+        f"Bearer {forge_token(kid=None)}",
         f"Bearer {forge_token(exp=int(time.time()) - 60)}",
         f"Bearer {forge_token(key=rsa.generate_private_key(public_exponent=65537, key_size=2048))}",
         "Bearer not-a-jwt",
     ],
-    ids=["missing", "no-bearer-scheme", "wrong-audience", "wrong-issuer", "wrong-app-id", "expired", "bad-signature", "malformed"],
+    ids=[
+        "missing",
+        "no-bearer-scheme",
+        "wrong-audience",
+        "wrong-issuer",
+        "wrong-app-id",
+        "installation-not-allowed",
+        "missing-app",
+        "app-not-object",
+        "wrong-alg",
+        "missing-kid",
+        "expired",
+        "bad-signature",
+        "malformed",
+    ],
 )
 def test_invalid_forge_token_returns_401(authorization):
     headers = {"Authorization": authorization} if authorization else {}
@@ -70,6 +102,26 @@ def test_invalid_forge_token_returns_401(authorization):
     )
     for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
+
+
+@pytest.mark.parametrize(
+    "config",
+    [Settings(forge_app_id="", forge_installation_ids=(INSTALLATION_ID,)), Settings(forge_installation_ids=())],
+    ids=["no-app-id", "no-installations"],
+)
+def test_unconfigured_forge_auth_returns_503(monkeypatch, config):
+    monkeypatch.setattr(forge_auth, "settings", config)
+    response = client.get("/verdict/abc", headers=AUTH)
+    assert (response.status_code, response.json()) == (503, {"detail": "forge authentication is not configured"})
+
+
+def test_unreachable_forge_signing_keys_return_503(monkeypatch):
+    def unreachable(token):
+        raise jwt.PyJWKClientConnectionError("timed out")
+
+    monkeypatch.setattr(forge_auth, "jwks_client", SimpleNamespace(get_signing_key_from_jwt=unreachable))
+    response = client.get("/verdict/abc", headers=AUTH)
+    assert (response.status_code, response.json()) == (503, {"detail": "forge signing keys unavailable"})
 
 
 def test_routes_return_503_without_database_url(monkeypatch):

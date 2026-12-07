@@ -1,10 +1,12 @@
 """Verification pipeline: Tier 1, Tier 2, verdict, and the persisted run."""
 
 import time
+from typing import Any
 import uuid
 
 import psycopg
 from psycopg.types.json import Jsonb
+from starlette.concurrency import run_in_threadpool
 
 from app.ast_engine import calls_schema, diff_imports
 from app.llm import judge
@@ -12,20 +14,22 @@ from app.llm.client import LLMUnavailable
 from app.schemas import VerificationResponse, VerifyDiffRequest
 
 
-async def verify_diff(conn: psycopg.Connection, payload: VerifyDiffRequest) -> VerificationResponse:
-    start = time.monotonic()
+def _load_rules(conn: psycopg.Connection, issue_key: str) -> tuple[uuid.UUID | None, list[dict[str, Any]]]:
     row = conn.execute(
         "SELECT contract_id, governing_rules_json FROM preflight_contracts"
         " WHERE jira_issue_key = %s ORDER BY created_at DESC LIMIT 1",
-        (payload.issue_key,),
+        (issue_key,),
     ).fetchone()
     if row is not None:
-        contract_id, rules = row
-    else:
-        contract_id = None
-        compiled = conn.execute("SELECT compiled_rules_json FROM compiled_adrs ORDER BY adr_page_id").fetchall()
-        rules = [rule for (compiled_rules,) in compiled for rule in compiled_rules["rules"]]
+        return row[0], row[1]
+    compiled = conn.execute("SELECT compiled_rules_json FROM compiled_adrs ORDER BY adr_page_id").fetchall()
+    return None, [rule for (compiled_rules,) in compiled for rule in compiled_rules["rules"]]
 
+
+async def verify_diff(conn: psycopg.Connection, payload: VerifyDiffRequest) -> VerificationResponse:
+    # Database calls run in the threadpool so a slow Neon connection does not block the event loop.
+    start = time.monotonic()
+    contract_id, rules = await run_in_threadpool(_load_rules, conn, payload.issue_key)
     tier1_rules = [rule for rule in rules if rule["tier"] == 1]
     tier2_rules = [rule for rule in rules if rule["tier"] == 2]
     findings = diff_imports.check(payload.unified_diff, tier1_rules) + calls_schema.check(payload.unified_diff, tier1_rules)
@@ -51,7 +55,8 @@ async def verify_diff(conn: psycopg.Connection, payload: VerifyDiffRequest) -> V
 
     run_id = str(uuid.uuid4())
     latency_ms = round((time.monotonic() - start) * 1000)
-    conn.execute(
+    await run_in_threadpool(
+        conn.execute,
         "INSERT INTO verification_runs (run_id, source, pr_id, jira_issue_key, commit_sha, status,"
         " violations_json, tier2_status, latency_ms, contract_id)"
         " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",

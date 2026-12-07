@@ -6,9 +6,12 @@ Base URL: `https://specfirewall.onrender.com` (Render Free). A Forge `scheduledT
 
 ## Authentication
 
-Every route except `GET /health` requires a Forge Invocation Token (FIT). Forge Remote sends it when the app calls the backend with `invokeRemote("specfirewall-backend", ...)`, as `Authorization: Bearer <token>`. The backend verifies the RS256 signature against Forge's JWKS (`https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json`), the issuer `forge/invocation-token`, the audience and `app.id` (both equal to the app ID `ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84`, setting `FORGE_APP_ID`), and the expiry.
+Every route except `GET /health` requires a Forge Invocation Token (FIT). Forge Remote sends it when the app calls the backend with `invokeRemote("specfirewall-backend", ...)`, as `Authorization: Bearer <token>`. The backend checks that the token header has `alg` `RS256` and a string `kid`, and verifies the signature against Forge's JWKS (`https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json`, fetched with a 3 second timeout and cached). It requires the `iss`, `aud`, `exp` and `app` claims, and checks the issuer `forge/invocation-token`, the audience and `app.id` (both equal to the app ID `ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84`, setting `FORGE_APP_ID`), and the expiry with 10 seconds of leeway for clock difference. `app.installationId` must be in `FORGE_INSTALLATION_IDS`, a comma-separated list of installation ARIs (`ari:cloud:ecosystem::installation/<uuid>`).
 
-Errors: `401` with `{"detail": "invalid forge invocation token"}` when the header is missing or the token fails any check. Direct calls without `invokeRemote` (for example `curl`) get this `401` on every route except `/health`.
+Errors:
+- `401` with `{"detail": "invalid forge invocation token"}` when the header is missing or the token fails any check, including an installation that is not in the list. Direct calls without `invokeRemote` (for example `curl`) get this `401` on every route except `/health`.
+- `503` with `{"detail": "forge authentication is not configured"}` when `FORGE_APP_ID` or `FORGE_INSTALLATION_IDS` is empty.
+- `503` with `{"detail": "forge signing keys unavailable"}` when the JWKS cannot be fetched.
 
 ## `POST /compile-adr`
 
@@ -36,7 +39,7 @@ Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`
 
 ## `GET /verdict/{commit_sha}`
 
-Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
+Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). `violations[]` also contains the run's needs-review items, marked with `citation_valid: false`. A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
 
 Errors: `404` with `{"detail": "no verdict for commit"}` when no run exists for the commit; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
@@ -57,12 +60,13 @@ The Required merge check calls `GET /verdict/{commit_sha}` and acts on the resul
 - `200` `BLOCKED`: block, and show the violations with their ADR citations.
 - `200` `NEEDS_REVIEW`: block until a waiver makes the run `OVERRIDDEN`.
 - `404`: block with "verification pending, wait for the push check or re-push".
-- `503`, any other `5xx`, a timeout, or an unreachable backend: block with "SpecFirewall backend unavailable, retry shortly". Waivers cannot be used here because they need the database.
+- `401`: block with "backend rejected the Forge token (configuration error)". `FAIL_OPEN` does not apply.
+- `503`, any other `5xx`, a timeout, or an unreachable backend: block with "SpecFirewall backend unavailable, retry shortly". Waivers cannot be used here because they need the database. This includes the two Forge authentication `503` cases.
 
 ## `FAIL_OPEN` break-glass
 
 - Enabled by the Forge variable `FAIL_OPEN=true`. Changing it needs a redeploy.
-- Applies only to the backend-unavailable case (`503`, any other `5xx`, a timeout, or an unreachable backend). It never overrides `PASS`, `BLOCKED`, `NEEDS_REVIEW`, `OVERRIDDEN`, or a `404`.
+- Applies only to the backend-unavailable case (`503`, any other `5xx`, a timeout, or an unreachable backend). It never overrides `PASS`, `BLOCKED`, `NEEDS_REVIEW`, `OVERRIDDEN`, a `401`, or a `404`.
 - Every merge allowed because of `FAIL_OPEN` is written to Forge storage (KVS) and Forge logs, which still work when the backend and database are down.
 - Switching `FAIL_OPEN` on and off is also recorded, with the time and who switched it.
 
@@ -75,3 +79,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 - 2026-12-07: v1 frozen by Sahil and Anurag.
 - 2026-12-07: every route except `GET /health` requires a Forge Invocation Token and returns `401` without a valid one (see Authentication). Agreed by Sahil and Anurag.
 - 2026-12-08: `POST /waiver` returns the run's `status` and sets the run to `OVERRIDDEN` once every ADR page with a `BLOCK` or needs-review finding has a waiver. Agreed by Sahil and Anurag.
+- 2026-12-08: FIT check combined from Sahil's and Anurag's drafts; verdict violations include needs-review items.
