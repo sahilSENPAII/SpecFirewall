@@ -31,11 +31,15 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Migration `003` passed on Neon test. Coordinate application to shared Neon with Sahil and secure the database-backed routes before connecting shared Neon to Render. |
+| Anurag | 1 | Migration `003` is applied on Neon test and shared Neon. Coordinate Forge authentication with Sahil and verify a signed call to a protected route before connecting shared Neon to Render. |
 | Sahil | 1–3 | Wire the orchestrator (`/verify-diff`) against Anurag's `diff_imports.check` and `judge.evaluate` stubs. Build the contract builder, storing the `governing_rules_json` snapshot with each contract. Work through Gate 1 with Anurag. |
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-08 IST · Anurag · Phase 1 shared Neon migration
+
+Confirmed the shared Neon endpoint differed from the test endpoint and verified the `001` and `002` prerequisites. Applied `003_adr_contracts.sql` in one transaction and checked both new tables, the latest-contract index, and the nullable foreign key before commit. Shared Neon had zero existing verification runs, so the existing-row compatibility result comes from the earlier test branch check. Sahil and Anurag should verify Forge authentication on a protected route before adding shared `DATABASE_URL` to Render and running Gate 1.
 
 ### 2026-12-07 IST · Anurag · Phase 1 Forge backend authentication draft
 
