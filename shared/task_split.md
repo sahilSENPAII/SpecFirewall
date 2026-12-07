@@ -24,7 +24,7 @@ Build window: Dec 6 – Dec 20, 2026. Code freeze: Dec 18. Deadline: Dec 22, 12:
 
 | Area | Anurag | Sahil |
 |---|---|---|
-| Infra | Monorepo skeleton (done), FastAPI skeleton, Dockerfile, Cloud Run + CI, Forge `remotes` config | Repo owner, demo site setup, demo data seeding, Forge app registration + app ID, contributor/admin access |
+| Infra | Monorepo skeleton (done), FastAPI skeleton, Dockerfile, Render Free + CI, Forge `remotes` config | Repo owner, demo site setup, demo data seeding, Forge app registration + app ID, contributor/admin access |
 | Database | `compiled_adrs`, `preflight_contracts` | `verification_runs`, `waiver_audit_log`, waiver hash chain with chain-head locking |
 | Teamwork Graph | Query 1: issue → epic/goal → linked ADR pages | Query 2: ADR page → author/owning team, TWG client (naming, scopes, backoff) |
 | LLM | Tier 1 compiler, quote validator, LLM judge (NEEDS_REVIEW logic) | LLM client (Groq → Gemini fallback, LLMUnavailable), Tier 2 compiler, `/compile-adr` endpoint |
@@ -48,7 +48,7 @@ Build window: Dec 6 – Dec 20, 2026. Code freeze: Dec 18. Deadline: Dec 22, 12:
 | Sahil: contract builder | Anurag: TWG Query 1 output shape | Anurag, Dec 8 (sample JSON in `shared/api_contracts.md`) |
 | Anurag: issue panel waiver button | Sahil: `POST /waiver` | Sahil, Dec 7 (route returning fixed hashes) |
 | Everyone: integration tests | Sahil: demo data on the demo site | Sahil, Dec 6–7 (blocking, done first) |
-| Gate 1 | Anurag: Cloud Run URL; Sahil: real Forge app ID | Dec 7 |
+| Gate 1 | Anurag: Render Free URL; Sahil: real Forge app ID | Dec 7 |
 
 ---
 
@@ -79,12 +79,12 @@ Anurag installs his own spike apps on the demo site (he is site admin there). Re
 6. Freeze `shared/api_contracts.md` with Anurag
 
 **Anurag**
-1. Set `remotes` in `manifest.yml` to the Cloud Run URL once the app ID is in
-2. FastAPI on Cloud Run with CI and `/health`
+1. Set `remotes` in `manifest.yml` to the Render Free URL once the app ID is in
+2. FastAPI on Render Free with CI and `/health`
 3. `compiled_adrs`, `preflight_contracts` tables
 4. Stubs: `diff_imports.check`, `judge.evaluate`
 
-**Gate 1 (Dec 7 night):** Forge trigger → Cloud Run → reads/writes all 4 tables → returns validated JSON from Groq.
+**Gate 1 (Dec 7 night):** Forge trigger → Render Free → reads/writes all 4 tables → returns validated JSON from Groq.
 
 ### Phase 2 — TWG and ADR compiler (Dec 8 – Dec 9)
 

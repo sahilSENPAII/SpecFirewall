@@ -1,6 +1,8 @@
-# API contracts (initial draft)
+# API contracts (v1, frozen 2026-12-07)
 
-These payloads are the shared starting point for backend and Forge work. Review column names, required fields, and enum values together, then freeze the contract before parallel implementation. Do not treat this draft as a released API.
+Agreed by Sahil and Anurag on 2026-12-07. Any change after this needs both Sahil and Anurag to agree and gets a dated entry under **Changes** at the end of this file. `POST /a2a/rpc` is not frozen yet; its envelopes are specified in Phase 4.
+
+Base URL: `https://specfirewall.onrender.com` (Render Free). A Forge `scheduledTrigger` (`fiveMinute`) calls `GET /health` to keep it awake, so the merge check never hits a cold start.
 
 ## `POST /compile-adr`
 
@@ -20,6 +22,12 @@ Request: `issue_key`, `source` (`mcp_ide`, `bitbucket_pr`, or `judge_sim`), `uni
 
 Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), `violations[]`, `needs_review[]`, `tier2_status`, `latency_ms`.
 
+### Tier 2 model outage
+
+- If Groq and Gemini both fail (`LLMUnavailable`), Tier 1 checks still run and still block on their own violations.
+- A run is never `BLOCKED` just because the model is down. `tier2_status` is `TIER2_UNAVAILABLE` and the final `status` comes from Tier 1 alone.
+- `tier2_status` values: `OK`, `TIER2_UNAVAILABLE`, or `SKIPPED` (no Tier 2 rules apply).
+
 ## `GET /verdict/{commit_sha}`
 
 Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
@@ -34,7 +42,28 @@ Response `200`: `waiver_id`, `prev_hash`, `entry_hash`, and `chain_valid` (resul
 
 Errors: `404` with `{"detail": "no verification run with this run_id"}` when `run_id` is not a known verification run (including a value that is not a UUID); `422` when a request field is missing; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
+## Bitbucket merge check (`on-merge`)
+
+The Required merge check calls `GET /verdict/{commit_sha}` and acts on the result. Status values are exactly `PASS`, `BLOCKED`, `NEEDS_REVIEW`, and `OVERRIDDEN`.
+
+- `200` `PASS`: allow.
+- `200` `OVERRIDDEN`: allow. A valid waiver exists for the run.
+- `200` `BLOCKED`: block, and show the violations with their ADR citations.
+- `200` `NEEDS_REVIEW`: block until a waiver makes the run `OVERRIDDEN`.
+- `404`: block with "verification pending, wait for the push check or re-push".
+- `503`, any other `5xx`, a timeout, or an unreachable backend: block with "SpecFirewall backend unavailable, retry shortly". Waivers cannot be used here because they need the database.
+
+## `FAIL_OPEN` break-glass
+
+- Enabled by the Forge variable `FAIL_OPEN=true`. Changing it needs a redeploy.
+- Applies only to the backend-unavailable case (`503`, any other `5xx`, a timeout, or an unreachable backend). It never overrides `PASS`, `BLOCKED`, `NEEDS_REVIEW`, `OVERRIDDEN`, or a `404`.
+- Every merge allowed because of `FAIL_OPEN` is written to Forge storage (KVS) and Forge logs, which still work when the backend and database are down.
+- Switching `FAIL_OPEN` on and off is also recorded, with the time and who switched it.
+
 ## `POST /a2a/rpc`
 
 A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events and ends with the generated contract. Exact JSON-RPC envelopes and event schemas remain to be specified.
 
+## Changes
+
+- 2026-12-07: v1 frozen by Sahil and Anurag.
