@@ -39,6 +39,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-08 IST · Anurag and Sahil · Phase 1 Render database configuration
+
+Sahil confirmed the signed `sahil-dev` probe passed with only the installation ARI allowed and reached the verdict handler at 02:10 IST. Anurag added shared `DATABASE_URL` in Render and reported the redeploy live. After the redeploy, public `GET /health` returned `200` and unsigned `GET /verdict/fit-check` returned `401`. Gate 1 remains pending: make a signed Forge request, verify reads and writes across all four Neon tables, and validate Groq JSON from the deployed backend.
+
 ### 2026-12-08 IST · Anurag and Sahil · Phase 1 installation ARI check
 
 Sahil reported that the signed `sahil-dev` verdict probe reached the handler and returned `503` because `DATABASE_URL` was unset. Anurag removed the bare UUID from the Render allowlist and redeployed `e808bbd`; `/health` returned `200` and the unsigned verdict probe returned `401`. Sahil will repeat the signed probe with the ARI-only allowlist before Anurag connects shared Neon.
