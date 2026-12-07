@@ -36,6 +36,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-07 IST · Anurag · Phase 1 orchestrator stubs and schema draft
+
+Added `diff_imports.check(diff, rules)` and async `judge.evaluate(hunks, rules)` in `c5007a8`. Both return empty placeholder findings for Sahil’s orchestrator development and must be replaced before enforcement. Drafted migration `003` for `compiled_adrs` and `preflight_contracts` in `backend/migrations/README.md`. `git diff --cached --check` passed. The Python smoke check could not run through the local launcher. Anurag and Sahil should review the schema before adding SQL. Sahil can use the stubs to wire the orchestrator while the Forge Remote spike remains pending.
+
 ### 2026-12-07 IST · Anurag · Phase 1 Render backend deployment
 
 Deployed `backend/Dockerfile` from GitHub `main` at `989ec53` to a Render Free web service. Render marked the deploy live and the public [health endpoint](https://specfirewall.onrender.com/health) returned `{"status":"ok"}`. Sahil can use `https://specfirewall.onrender.com` for the Forge Remote spike. Database and provider credentials were not configured. Gate 1 and the scheduled health check remain pending.
