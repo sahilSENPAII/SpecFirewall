@@ -23,6 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
+| Anurag | 1 | Preparing Forge request authentication locally in the backend entry point, core and route tests. Coordinate callers with Sahil before deployment. |
 | Sahil | 1 | Forge Remote keepalive in `7f7cd96` (`forge-app/manifest.yml`, `forge-app/src/backend/keepalive.js`) is deployed to `sahil-dev` and verified; merging `sahil` into `main` remains. |
 
 ## Next up
