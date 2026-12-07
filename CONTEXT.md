@@ -36,6 +36,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-07 IST · Anurag · Phase 0 Bitbucket spike integration
+
+Integrated `spikes/merge-check/` into `main` in `0699a73`. The sandbox fail and pass cases are complete. Next, Anurag and Sahil will agree on the merge check response to a `/verdict` `503` before wiring up the real check and validating it on `demo-repo`.
+
 ### 2026-12-07 IST · Anurag + Codex · Phase 0 Bitbucket Required merge-check spike
 
 On the disposable `one-atlas-zhii/merge-spike-sandbox`, the Required `SpecFirewall merge spike` check blocked PR #1 while `SPIKE_RESULT` was unset. After Sahil set it to `pass` and redeployed the development app, retrying the same PR merged it; Bitbucket showed `1 of 1 check passed` and `SpecFirewall spike passed.` The real implementation and validation on `demo-repo` remain pending.
