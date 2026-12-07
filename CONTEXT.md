@@ -30,11 +30,15 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Validate migration `003` on a disposable PostgreSQL database before applying it to Neon. Coordinate backend credentials and the Forge Remote check with Sahil. |
+| Anurag | 1 | Migration `003` passed on Neon test. Coordinate application to shared Neon with Sahil and secure the database-backed routes before connecting shared Neon to Render. |
 | Sahil | 0–1 | Run the Forge Remote spike. |
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Anurag · Phase 1 Neon test migration
+
+Confirmed the `001` and `002` prerequisites and applied `003_adr_contracts.sql` on the Neon test branch. All 13 existing runs retained a null `contract_id`. Smoke checks confirmed ADR and contract inserts, valid and null run links, and rejection of a nonexistent contract ID. Rolled back all smoke rows. Shared Neon migration and Forge Remote verification remain pending.
 
 ### 2026-12-07 IST · Anurag · Phase 1 ADR and contract migration
 
