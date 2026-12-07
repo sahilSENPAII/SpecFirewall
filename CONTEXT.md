@@ -15,7 +15,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- |
 | Skeleton | On `main` in `8eac32f` and `f6c036a`. The repo has the FastAPI health handler, Forge placeholders, draft contracts, and demo templates. |
 | Phase 0 · Access checks | Teamwork Graph returned a row, and a smoke query is saved under SpecFirewall; execution by query key from Forge is pending. Jira `PAY-2` is assigned to `rovo-spike`. Demo data is seeded. Required Bitbucket merge-check behavior passed on the disposable `merge-spike-sandbox` PR after the unset-result fail case blocked it. Testing on `demo-repo` remains pending. `forge environments create` passed (2026-12-07): `sahil-dev` and `anurag-dev` exist for the SpecFirewall app. The `rovo:mcp` spike passed (2026-12-07): Claude Code called a Forge action as an MCP tool on `PAY-2` after the admin tools toggle, OAuth and one-time user consent. |
-| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `sahil` in `5ccd068`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. Backend deployment and Forge-to-backend integration are pending. |
+| Phase 1 · Foundation | Backend `/health` passed locally and in GitHub Actions on `main`. The audit migrations, waiver chain, and provider client are also on `main`. Neon migrations `001` and `002` are applied to the main database and a separate test branch, and all 12 backend tests pass against the test branch, including concurrency. `GET /verdict/{commit_sha}` and `POST /waiver` are on `main` in `1dfa7f1`. Returning `503` when the database is unreachable is on `main` in `585a299`, and a 5 second connect timeout is on `sahil` in `5ccd068`. Live Groq and Gemini calls are verified with `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`, including fallback. Demo ADRs are on `main` in `d51bffe`. The backend is live on Render Free. Forge-to-backend integration is pending. |
 | Phases 2–6 | Planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
@@ -30,11 +30,15 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Prepare the backend deployment within the no-spend rule, then configure the Forge remote. Coordinate the next migration number with Sahil before adding `compiled_adrs` and `preflight_contracts`. |
+| Anurag | 1 | Render Free backend is live and `/health` responds. Coordinate the Forge remote and database access with Sahil. Agree on the next migration number before adding `compiled_adrs` and `preflight_contracts`. |
 | Sahil | 0–1 | Run the Forge Remote spike. Freeze `shared/api_contracts.md` with Anurag. |
 | Both | 1 | Freeze the API contracts together. Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. |
 
 ## Log
+
+### 2026-12-07 IST · Anurag · Phase 1 Render backend deployment
+
+Deployed `backend/Dockerfile` from GitHub `main` at `989ec53` to a Render Free web service. Render marked the deploy live and the public [health endpoint](https://specfirewall.onrender.com/health) returned `{"status":"ok"}`. Sahil can use `https://specfirewall.onrender.com` for the Forge Remote spike. Database and provider credentials were not configured. Gate 1 and the scheduled health check remain pending.
 
 ### 2026-12-07 IST · Anurag · Phase 0 Bitbucket spike integration
 
