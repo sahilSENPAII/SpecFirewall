@@ -24,7 +24,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1 | Preparing Forge request authentication locally in the backend entry point, core and route tests. Coordinate callers with Sahil before deployment. |
+| Anurag | 1 | Forge authentication and the shared Neon connection are verified on Render. Anurag corrected the Render database URL, and Sahil verified the signed database path in `8fb9b35`. |
 | Sahil | 1 | The keepalive (`7f7cd96`) and the FIT check (`790c9d2`) are on `main`, and the FIT check is verified on Render from `sahil-dev`. The Gate 1 database path is verified from `sahil-dev`. The temporary probes in `forge-app/src/backend/keepalive.js` were never committed, are reverted, and `sahil-dev` is redeployed without them. |
 
 ## Next up
@@ -32,7 +32,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Migration `003` is applied on Neon test and shared Neon, and the signed call to a protected route is verified. Shared `DATABASE_URL` is set on Render and the Gate 1 database path passed. List each environment's installation in `FORGE_INSTALLATION_IDS` in ARI form (`ari:cloud:ecosystem::installation/<uuid>`); a bare UUID does not match. |
+| Anurag | 1 | Use the verified Forge Remote for `GET /verdict` in the merge check and `POST /waiver` in the issue panel. Add the installation ARI to `FORGE_INSTALLATION_IDS` when `anurag-dev` is installed. Migration `003` is already applied on Neon test and shared Neon. |
 | Sahil | 1 | Close Gate 1 with validated Groq JSON from Render, which comes with `POST /compile-adr`. |
 | Sahil | 2–3 | Replace the `calls_schema.check` placeholder with the real required-call, raw SQL and schema checks. Build `POST /compile-adr` writing `compiled_rules_json` as `{"rules": [...]}`, and the contract builder with the `governing_rules_json` snapshot. Work through Gate 1 with Anurag. |
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. The first two passed on 2026-12-08; validated Groq JSON from Render remains. |
