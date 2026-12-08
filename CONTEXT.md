@@ -24,20 +24,24 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1, 5 | Forge authentication and shared Neon are verified on Render. The Bitbucket merge-time verdict lookup and its manifest registration are implemented locally on `anurag`. Push-time verification and audited break-glass behavior remain pending. |
+| Anurag | 1, 5 | Forge authentication and shared Neon are verified on Render. The Bitbucket push and merge checks and the audited emergency override are in `4b29f04`. Live disposable PR validation remains pending. |
 | Sahil | 1 | The keepalive (`7f7cd96`) and the FIT check (`790c9d2`) are on `main`, and the FIT check is verified on Render from `sahil-dev`. The Gate 1 database path is verified from `sahil-dev`. The temporary probes in `forge-app/src/backend/keepalive.js` were never committed, are reverted, and `sahil-dev` is redeployed without them. |
 
 ## Next up
 
 | Owner | Phase | Next work |
 | --- | --- | --- |
-| Anurag | 0 | Continue the Bitbucket merge-check implementation from `spikes/merge-check/`; Required fail/pass behavior is proven on the disposable sandbox, while `demo-repo` validation remains pending. Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1 | Use the verified Forge Remote for `GET /verdict` in the merge check and `POST /waiver` in the issue panel. Add the installation ARI to `FORGE_INSTALLATION_IDS` when `anurag-dev` is installed. Migration `003` is already applied on Neon test and shared Neon. |
+| Anurag | 0 | Run the saved Teamwork Graph query from the deployed Forge app. |
+| Anurag | 1, 5 | Install `anurag-dev` in Bitbucket, allow its installation ARI on Render, and verify the real push, block, and waiver flow on a disposable PR before enabling enforcement on `demo-repo`. The issue panel still needs `POST /waiver` wiring. |
 | Sahil | 1 | Close Gate 1 with validated Groq JSON from Render, which comes with `POST /compile-adr`. |
 | Sahil | 2–3 | Replace the `calls_schema.check` placeholder with the real required-call, raw SQL and schema checks. Build `POST /compile-adr` writing `compiled_rules_json` as `{"rules": [...]}`, and the contract builder with the `governing_rules_json` snapshot. Work through Gate 1 with Anurag. |
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. The first two passed on 2026-12-08; validated Groq JSON from Render remains. |
 
 ## Log
+
+### 2026-12-09 IST · Anurag · Phase 5 Bitbucket verification flow
+
+Implemented and integrated `4b29f04`. Push verification submits the exact PR commit pair's diff to `/verify-diff` and binds the resulting run to the PR in Forge KVS. The merge check reads the cached verdict, confirms its PR context, and supports an audited emergency allow only when the backend is unavailable. The manifest adds the Bitbucket modules, KVS scope, and operator audit schedule. Node syntax, mocked push and merge checks, stale context handling, waiver status, emergency audit and `git diff --check` passed. Forge lint and the live Bitbucket install and sandbox checks remain pending. Anurag owns those checks. Sahil continues `/compile-adr` and Gate 1 Groq JSON. The backend's real rule checks still need to be ready before enabling Required enforcement on `demo-repo`.
 
 ### 2026-12-09 IST · Anurag · Phase 5 Bitbucket cached verdict lookup
 
