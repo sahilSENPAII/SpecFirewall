@@ -24,7 +24,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1, 5 | Forge authentication and shared Neon are verified on Render. The Bitbucket push and merge checks and the audited emergency override are in `4b29f04`. Live disposable PR validation remains pending. |
+| Anurag | 1, 5 | Forge lint passed and `anurag-dev` is installed in Bitbucket. The local manifest key correction still needs publication. Render allowlisting and disposable PR validation remain pending. |
 | Sahil | 1 | The keepalive (`7f7cd96`) and the FIT check (`790c9d2`) are on `main`, and the FIT check is verified on Render from `sahil-dev`. The Gate 1 database path is verified from `sahil-dev`. The temporary probes in `forge-app/src/backend/keepalive.js` were never committed, are reverted, and `sahil-dev` is redeployed without them. |
 
 ## Next up
@@ -38,6 +38,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. The first two passed on 2026-12-08; validated Groq JSON from Render remains. |
 
 ## Log
+
+### 2026-12-09 IST · Anurag · Phase 5 Bitbucket development install
+
+Shortened the audit function key in the local `forge-app/manifest.yml` to meet Forge's limit. Manifest validation and `forge lint --environment anurag-dev` passed with Node 24. Deployed the corrected local build and confirmed an up-to-date Bitbucket installation on `one-atlas-zhii` in `anurag-dev`. The new installation still needs authorization in Render before testing the signed push and merge flow. Sahil continues `/compile-adr` and the Groq check.
 
 ### 2026-12-09 IST · Anurag · Phase 5 Bitbucket verification flow
 
