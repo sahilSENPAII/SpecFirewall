@@ -24,7 +24,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1 | Forge authentication and the shared Neon connection are verified on Render. Anurag corrected the Render database URL, and Sahil verified the signed database path in `8fb9b35`. |
+| Anurag | 1, 5 | Forge authentication and shared Neon are verified on Render. Implementing the Bitbucket merge-time verdict lookup in `forge-app/src/bitbucket/merge_check.js` with the corresponding module and scope in `forge-app/manifest.yml`. |
 | Sahil | 1 | The keepalive (`7f7cd96`) and the FIT check (`790c9d2`) are on `main`, and the FIT check is verified on Render from `sahil-dev`. The Gate 1 database path is verified from `sahil-dev`. The temporary probes in `forge-app/src/backend/keepalive.js` were never committed, are reverted, and `sahil-dev` is redeployed without them. |
 
 ## Next up
