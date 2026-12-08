@@ -3,17 +3,42 @@ app:
   runtime:
     name: nodejs24.x
 modules:
+  bitbucket:mergeCheck:
+    - key: specfirewall-verdict
+      function: bitbucket-verdict
+      name: SpecFirewall verdict
+      description: Require a SpecFirewall verdict for the pull request source commit.
+      triggers:
+        - on-merge
+    - key: specfirewall-verify-push
+      function: bitbucket-verify-push
+      name: SpecFirewall push verification
+      description: Compute and save a verdict for the pull request source commit.
+      triggers:
+        - on-code-pushed
   scheduledTrigger:
     - key: backend-keepalive
       function: keepalive
       interval: fiveMinute
+    - key: specfirewall-override-audit
+      function: bitbucket-override-audit
+      interval: hour
   function:
     - key: keepalive
       handler: backend/keepalive.run
+    - key: bitbucket-verdict
+      handler: bitbucket/merge_check.onMerge
+    - key: bitbucket-verify-push
+      handler: bitbucket/merge_check.onCodePushed
+    - key: bitbucket-override-audit
+      handler: bitbucket/break_glass.auditConfiguration
 remotes:
   - key: specfirewall-backend
     baseUrl: https://specfirewall.onrender.com
     operations:
       - compute
 permissions:
-  scopes: []
+  scopes:
+    - read:pullrequest:bitbucket
+    - read:repository:bitbucket
+    - storage:app
