@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 class CompileADRRequest(BaseModel):
     page_id: str
-    version: str
+    version: int
     title: str
     body_text: str
     owner_account_id: str

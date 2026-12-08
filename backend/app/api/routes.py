@@ -1,17 +1,24 @@
 """HTTP route map; handlers not built yet return 501."""
 
 from collections.abc import Iterator
+import hashlib
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 import psycopg
+from psycopg.types.json import Jsonb
+from starlette.concurrency import run_in_threadpool
 
 from app.ast_engine import orchestrator
 from app.core.config import settings
 from app.core.forge_auth import verify_forge_invocation_token
 from app.db.waiver_chain import append_waiver, verify_chain
+from app.llm.client import GroqGeminiClient, LLMUnavailable
+from app.llm.compiler_tier1 import compile_tier1
+from app.llm.compiler_tier2 import compile_tier2
 from app.schemas import (
     CompileADRRequest,
+    CompileADRResponse,
     ContractRequest,
     VerdictResponse,
     VerificationResponse,
@@ -39,8 +46,50 @@ def _not_implemented(operation: str) -> None:
 
 
 @router.post("/compile-adr", tags=["adrs"])
-def compile_adr(payload: CompileADRRequest) -> None:
-    _not_implemented("ADR compilation")
+async def compile_adr(payload: CompileADRRequest, conn: psycopg.Connection = Depends(get_conn)) -> CompileADRResponse:
+    raw_text_hash = hashlib.sha256(payload.body_text.encode()).hexdigest()
+    cached = (
+        await run_in_threadpool(
+            conn.execute,
+            "SELECT compiled_rules_json FROM compiled_adrs WHERE adr_page_id = %s AND raw_text_hash = %s",
+            (payload.page_id, raw_text_hash),
+        )
+    ).fetchone()
+    if cached is not None:
+        tiers = [rule["tier"] for rule in cached[0]["rules"]]
+        return CompileADRResponse(status="cached", tier1_count=tiers.count(1), tier2_count=tiers.count(2), rejected_quotes=0)
+
+    tier1 = compile_tier1(payload.body_text)
+    try:
+        tier2, rejected_quotes = await compile_tier2(payload.body_text, GroqGeminiClient())
+    except LLMUnavailable:
+        raise HTTPException(status_code=503, detail="llm unavailable") from None
+    semantic = [{"severity": rule["severity"], "rule": rule["rule"], "quote": rule["quote"]} for rule in tier2]
+    rules = [
+        {**rule, "rule_id": f"{payload.page_id}-T{tier}-R{index}", "adr_page_id": payload.page_id, "adr_version": payload.version, "tier": tier}
+        for tier, tier_rules in ((1, tier1), (2, semantic))
+        for index, rule in enumerate(tier_rules, 1)
+    ]
+    await run_in_threadpool(
+        conn.execute,
+        "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
+        " compiled_rules_json, raw_text_hash, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, now())"
+        " ON CONFLICT (adr_page_id) DO UPDATE SET confluence_version = EXCLUDED.confluence_version,"
+        " title = EXCLUDED.title, owner_account_id = EXCLUDED.owner_account_id, module_patterns = EXCLUDED.module_patterns,"
+        " compiled_rules_json = EXCLUDED.compiled_rules_json, raw_text_hash = EXCLUDED.raw_text_hash, updated_at = now()",
+        (
+            payload.page_id,
+            payload.version,
+            payload.title,
+            payload.owner_account_id,
+            sorted({pattern for rule in tier2 for pattern in rule["module_patterns"]}),
+            Jsonb({"rules": rules}),
+            raw_text_hash,
+        ),
+    )
+    return CompileADRResponse(
+        status="compiled", tier1_count=len(tier1), tier2_count=len(tier2), rejected_quotes=rejected_quotes
+    )
 
 
 @router.post("/contract", tags=["contracts"])

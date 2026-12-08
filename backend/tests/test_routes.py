@@ -1,5 +1,6 @@
 from pathlib import Path
 from types import SimpleNamespace
+import hashlib
 import os
 import time
 import uuid
@@ -15,6 +16,7 @@ from app.api import routes
 from app.ast_engine import calls_schema, diff_imports
 from app.core import forge_auth
 from app.core.config import Settings
+from app.db.models_adr import GoverningRule
 from app.llm import judge
 from app.llm.client import LLMUnavailable
 from app.main import app
@@ -99,6 +101,7 @@ def test_invalid_forge_token_returns_401(authorization):
         client.get("/verdict/abc", headers=headers),
         client.post("/waiver", json={}, headers=headers),
         client.post("/verify-diff", json={}, headers=headers),
+        client.post("/compile-adr", json={}, headers=headers),
     )
     for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
@@ -292,3 +295,111 @@ def test_waivers_for_every_blocking_adr_override_the_run(db, monkeypatch):
     second = client.post("/waiver", json={**WAIVER, "run_id": run_id, "adr_page_id": "adr-5"}, headers=AUTH)
     assert (second.status_code, second.json()["status"], second.json()["chain_valid"]) == (200, "OVERRIDDEN", True)
     assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "OVERRIDDEN"
+
+
+ADR_002 = (Path(__file__).parents[2] / "demo-repo/adrs/ADR-002-payment-idempotency.md").read_text()
+TIER2_REPLY = {
+    "rules": [
+        {
+            "rule": "Call verifyIdempotencyKey before creating, capturing or refunding a payment",
+            "severity": "BLOCK",
+            "quote": "Every payment handler must call verifyIdempotencyKey before creating, capturing or refunding a payment.",
+            "module_patterns": ["services/payments/**"],
+        },
+        {
+            "rule": "Return the stored result for a duplicate key",
+            "severity": "BLOCK",
+            "quote": "Handlers return the stored result for duplicate keys.",
+            "module_patterns": ["services/rejected/**"],
+        },
+        {
+            "rule": "Keep retries safe for clients",
+            "severity": "WARN",
+            "quote": "Retries are safe for clients.",
+            "module_patterns": ["services/payments/api/**", "services/payments/**"],
+        },
+    ]
+}
+
+
+@pytest.fixture
+def adr_page_id(db):
+    adr_page_id = f"adr-{uuid.uuid4().hex[:8]}"
+    yield adr_page_id
+    db.execute("DELETE FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,))
+
+
+def fake_llm(monkeypatch, reply):
+    prompts = []
+
+    async def generate_json(*, prompt, schema):
+        prompts.append(prompt)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(routes, "GroqGeminiClient", lambda: SimpleNamespace(generate_json=generate_json))
+    return prompts
+
+
+def post_compile(page_id, body_text, version=1):
+    payload = {"page_id": page_id, "version": version, "title": "ADR-002", "body_text": body_text, "owner_account_id": "acct-1"}
+    return client.post("/compile-adr", json=payload, headers=AUTH)
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compile_adr_stores_rules_and_skips_unchanged_text(db, monkeypatch, adr_page_id):
+    prompts = fake_llm(monkeypatch, TIER2_REPLY)
+    compiled = {"status": "compiled", "tier1_count": 0, "tier2_count": 2, "rejected_quotes": 1}
+
+    first = post_compile(adr_page_id, ADR_002)
+    assert (first.status_code, first.json()) == (200, compiled)
+    assert len(prompts) == 1 and ADR_002 in prompts[0]
+    select = (
+        "SELECT confluence_version, title, owner_account_id, module_patterns, compiled_rules_json, raw_text_hash"
+        " FROM compiled_adrs WHERE adr_page_id = %s"
+    )
+    version, title, owner, module_patterns, compiled_rules, raw_text_hash = db.execute(select, (adr_page_id,)).fetchone()
+    assert (version, title, owner, raw_text_hash) == (1, "ADR-002", "acct-1", hashlib.sha256(ADR_002.encode()).hexdigest())
+    assert module_patterns == ["services/payments/**", "services/payments/api/**"]
+    assert all(rule.keys() == GoverningRule.__required_keys__ for rule in compiled_rules["rules"])
+    kept = [TIER2_REPLY["rules"][0], TIER2_REPLY["rules"][2]]
+    assert compiled_rules == {
+        "rules": [
+            {"rule_id": f"{adr_page_id}-T2-R{index}", "adr_page_id": adr_page_id, "adr_version": 1, "tier": 2,
+             "severity": rule["severity"], "rule": rule["rule"], "quote": rule["quote"]}
+            for index, rule in enumerate(kept, 1)
+        ]
+    }
+
+    cached = post_compile(adr_page_id, ADR_002)
+    assert (cached.status_code, cached.json()) == (200, {**compiled, "status": "cached", "rejected_quotes": 0})
+    assert len(prompts) == 1
+
+    changed_text = ADR_002 + "\nA later note.\n"
+    changed = post_compile(adr_page_id, changed_text, version=2)
+    assert (changed.status_code, changed.json()) == (200, compiled)
+    assert len(prompts) == 2
+    row = db.execute("SELECT confluence_version, raw_text_hash FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,)).fetchone()
+    assert row == (2, hashlib.sha256(changed_text.encode()).hexdigest())
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compile_adr_without_llm_returns_503_and_writes_nothing(db, monkeypatch, adr_page_id):
+    fake_llm(monkeypatch, LLMUnavailable("groq: timeout; gemini: timeout"))
+    response = post_compile(adr_page_id, ADR_002)
+    assert (response.status_code, response.json()) == (503, {"detail": "llm unavailable"})
+    assert db.execute("SELECT 1 FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,)).fetchone() is None
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compiled_rules_reach_verify_diff_fallback(db, monkeypatch, adr_page_id):
+    fake_llm(monkeypatch, TIER2_REPLY)
+    assert post_compile(adr_page_id, ADR_002).status_code == 200
+    calls = fake_checks(monkeypatch)
+
+    result = post_verify(f"TEST-{uuid.uuid4().hex[:8]}")
+
+    assert result["tier2_status"] == "OK"
+    rule_ids = [rule["rule_id"] for rule in calls["tier2"][1] if rule["adr_page_id"] == adr_page_id]
+    assert rule_ids == [f"{adr_page_id}-T2-R1", f"{adr_page_id}-T2-R2"]

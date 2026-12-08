@@ -15,9 +15,13 @@ Errors:
 
 ## `POST /compile-adr`
 
-Request: `page_id`, `version`, `title`, `body_text`, `owner_account_id`.
+Request: `page_id`, `version` (integer, the Confluence page version), `title`, `body_text`, `owner_account_id`.
 
 Response: `status` (`compiled` or `cached`), `tier1_count`, `tier2_count`, `rejected_quotes`.
+
+If `compiled_adrs` already has the page with the same SHA-256 of `body_text`, the response is `cached` with the stored rule counts and `rejected_quotes` 0, and no model is called. Otherwise Tier 1 and Tier 2 compile the text. A Tier 2 rule is kept only if its `quote` appears in `body_text` after collapsing whitespace on both sides; rejected rules are dropped and counted in `rejected_quotes`. The page's row is upserted with `compiled_rules_json` as `{"rules": [...]}`, each rule with `rule_id` (`<page_id>-T<tier>-R<n>`), `adr_page_id`, `adr_version`, `tier`, `severity` (`BLOCK` or `WARN`), `rule` and `quote` (Tier 1 rules may carry extra fields), and `module_patterns` as the union of the kept Tier 2 rules' path globs.
+
+Errors: `503` with `{"detail": "llm unavailable"}` when Groq and Gemini both fail, and nothing is written; `422` when a field is missing or `version` is not an integer; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
 ## `POST /contract`
 
@@ -80,3 +84,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 - 2026-12-07: every route except `GET /health` requires a Forge Invocation Token and returns `401` without a valid one (see Authentication). Agreed by Sahil and Anurag.
 - 2026-12-08: `POST /waiver` returns the run's `status` and sets the run to `OVERRIDDEN` once every ADR page with a `BLOCK` or needs-review finding has a waiver. Agreed by Sahil and Anurag.
 - 2026-12-08: FIT check combined from Sahil's and Anurag's drafts; verdict violations include needs-review items.
+- 2026-12-09: `POST /compile-adr` `version` is an integer, matching `compiled_adrs.confluence_version`, and the endpoint's caching, quote check, stored rule shape and `503` "llm unavailable" are documented. Agreed by Sahil and Anurag.
