@@ -26,7 +26,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The local manifest key correction still needs publication. Bitbucket IP allowlisting blocks disposable PR validation from the current network. |
-| Anurag | 2 | Implementing the Confluence ADR event handler and registering it in `forge-app/manifest.yml`. It calls the existing `/compile-adr` endpoint. |
+| Anurag | 2 | The Confluence ADR trigger is implemented locally in `forge-site-app/`. The live smoke test needs a separately registered site app and Render FIT trust for its app and installation on `/compile-adr`. |
 | Sahil | 1, 2 | The Tier 2 compiler and `POST /compile-adr` are in `a907712` (`backend/app/llm/compiler_tier2.py`, `backend/app/api/routes.py`, `backend/app/schemas.py`, the Tier 1 stub, tests and the contract). Not yet checked on Render; the Gate 1 Groq check from Render is next. |
 
 ## Next up
@@ -40,6 +40,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. The first two passed on 2026-12-08; validated Groq JSON from Render remains, through `POST /compile-adr` (`a907712`). |
 
 ## Log
+
+### 2026-12-10 IST · Anurag · Phase 2 Confluence ADR trigger
+
+Implemented the Confluence ADR trigger in `forge-site-app/`. It filters for pages currently labelled `adr`, reads page text and ownership, and sends the integer page version to `/compile-adr` via Forge Remote. Node syntax, mocked event handling, local manifest validation using a placeholder app ARI, and `git diff --check` passed. Forge lint rejected combining Bitbucket workspace scopes with Confluence site scopes, so the apps have separate manifests. The code remains local on `anurag`. Anurag owns registering and installing the site app and testing an ADR edit. Coordinate with Sahil to trust the site app and installation specifically for `/compile-adr`. Sahil owns the compiler, including protecting newer versions from out-of-order writes and advancing metadata on same-body cache hits. Render Groq verification and Bitbucket sandbox access remain pending.
 
 ### 2026-12-09 IST · Anurag · Phase 5 Bitbucket installation allowlist
 
