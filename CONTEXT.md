@@ -26,6 +26,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The local manifest key correction still needs publication. Bitbucket IP allowlisting blocks disposable PR validation from the current network. |
+| Anurag | 2 | Implementing the Confluence ADR event handler and registering it in `forge-app/manifest.yml`. It calls the existing `/compile-adr` endpoint. |
 | Sahil | 1, 2 | The Tier 2 compiler and `POST /compile-adr` are in `a907712` (`backend/app/llm/compiler_tier2.py`, `backend/app/api/routes.py`, `backend/app/schemas.py`, the Tier 1 stub, tests and the contract). Not yet checked on Render; the Gate 1 Groq check from Render is next. |
 
 ## Next up
