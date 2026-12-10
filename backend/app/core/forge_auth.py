@@ -1,6 +1,6 @@
 """Verify the Forge Invocation Token that Forge Remote (invokeRemote) sends with each request."""
 
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Request
 import jwt
 
 from app.core.config import settings
@@ -10,8 +10,8 @@ FORGE_JWKS_URL = "https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json
 jwks_client = jwt.PyJWKClient(FORGE_JWKS_URL, timeout=3)
 
 
-def verify_forge_invocation_token(authorization: str | None = Header(default=None)) -> None:
-    if not settings.forge_app_id or not settings.forge_installation_ids:
+def verify_forge_invocation_token(request: Request, authorization: str | None = Header(default=None)) -> None:
+    if not settings.forge_app_ids or not settings.forge_installation_ids:
         raise HTTPException(status_code=503, detail="forge authentication is not configured")
     scheme, _, token = (authorization or "").partition(" ")
     try:
@@ -24,17 +24,20 @@ def verify_forge_invocation_token(authorization: str | None = Header(default=Non
             token,
             jwks_client.get_signing_key_from_jwt(token).key,
             algorithms=["RS256"],
-            audience=settings.forge_app_id,
+            audience=settings.forge_app_ids,
             issuer="forge/invocation-token",
             leeway=10,
             options={"require": ["iss", "aud", "exp", "app"]},
         )
         app = claims["app"]
-        if not isinstance(app, dict) or app.get("id") != settings.forge_app_id:
-            raise jwt.InvalidTokenError("app.id does not match")
+        if not isinstance(app, dict) or app.get("id") not in settings.forge_app_ids:
+            raise jwt.InvalidTokenError("app.id is not allowed")
         if app.get("installationId") not in settings.forge_installation_ids:
             raise jwt.InvalidTokenError("installation is not allowed")
     except jwt.PyJWKClientConnectionError:
         raise HTTPException(status_code=503, detail="forge signing keys unavailable") from None
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="invalid forge invocation token") from None
+    routes = {route for scoped_app, route in settings.forge_route_scopes if scoped_app == app["id"]}
+    if routes and request.scope["route"].path not in routes:
+        raise HTTPException(status_code=403, detail="route not allowed for this app")

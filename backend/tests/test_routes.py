@@ -1,6 +1,8 @@
 from pathlib import Path
 from types import SimpleNamespace
+import asyncio
 import hashlib
+import importlib
 import os
 import time
 import uuid
@@ -14,18 +16,21 @@ import pytest
 
 from app.api import routes
 from app.ast_engine import calls_schema, diff_imports
-from app.core import forge_auth
+from app.core import config, forge_auth
 from app.core.config import Settings
 from app.db.models_adr import GoverningRule
 from app.llm import judge
 from app.llm.client import LLMUnavailable
 from app.main import app
+from app.schemas import CompileADRRequest
 
 client = TestClient(app)
 WAIVER = {"adr_page_id": "adr-1", "approver_account_id": "acct-1", "reason": "approved exception"}
 FORGE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-APP_ID = Settings().forge_app_id
+APP_ID = Settings().forge_app_ids[0]
+SITE_APP_ID = "ari:cloud:ecosystem::app/test-site-app"
 INSTALLATION_ID = "ari:cloud:ecosystem::installation/test-installation"
+NO_DATABASE = {"detail": "database is not configured: DATABASE_URL is not set"}
 
 
 def forge_token(key=FORGE_KEY, algorithm="RS256", kid="test-key", **claims):
@@ -42,6 +47,7 @@ def forge_token(key=FORGE_KEY, algorithm="RS256", kid="test-key", **claims):
 
 
 AUTH = {"Authorization": f"Bearer {forge_token()}"}
+SITE_AUTH = {"Authorization": f"Bearer {forge_token(aud=SITE_APP_ID, app={'id': SITE_APP_ID, 'installationId': INSTALLATION_ID})}"}
 
 
 @pytest.fixture(autouse=True)
@@ -71,6 +77,7 @@ def test_valid_forge_token_passes(monkeypatch, expires_in):
         f"Bearer {forge_token(iss='someone-else')}",
         f"Bearer {forge_token(app={'id': 'ari:cloud:ecosystem::app/other', 'installationId': INSTALLATION_ID})}",
         f"Bearer {forge_token(app={'id': APP_ID, 'installationId': 'ari:cloud:ecosystem::installation/other'})}",
+        SITE_AUTH["Authorization"],
         f"Bearer {forge_token(app=None)}",
         f"Bearer {forge_token(app='not-an-object')}",
         f"Bearer {forge_token(algorithm='RS512')}",
@@ -86,6 +93,7 @@ def test_valid_forge_token_passes(monkeypatch, expires_in):
         "wrong-issuer",
         "wrong-app-id",
         "installation-not-allowed",
+        "unknown-app",
         "missing-app",
         "app-not-object",
         "wrong-alg",
@@ -109,13 +117,57 @@ def test_invalid_forge_token_returns_401(authorization):
 
 @pytest.mark.parametrize(
     "config",
-    [Settings(forge_app_id="", forge_installation_ids=(INSTALLATION_ID,)), Settings(forge_installation_ids=())],
+    [Settings(forge_app_ids=(), forge_installation_ids=(INSTALLATION_ID,)), Settings(forge_installation_ids=())],
     ids=["no-app-id", "no-installations"],
 )
 def test_unconfigured_forge_auth_returns_503(monkeypatch, config):
     monkeypatch.setattr(forge_auth, "settings", config)
     response = client.get("/verdict/abc", headers=AUTH)
     assert (response.status_code, response.json()) == (503, {"detail": "forge authentication is not configured"})
+
+
+def settings_from_env(**env):
+    with pytest.MonkeyPatch.context() as patch:
+        for name in ("FORGE_APP_ID", "FORGE_APP_IDS", "FORGE_ROUTE_SCOPES"):
+            patch.delenv(name, raising=False)
+        for name, value in env.items():
+            patch.setenv(name, value)
+        loaded = importlib.reload(config).Settings(forge_installation_ids=(INSTALLATION_ID,))
+    importlib.reload(config)
+    return loaded
+
+
+def test_forge_app_ids_and_route_scopes_from_environment():
+    loaded = settings_from_env(
+        FORGE_APP_ID="ari:cloud:ecosystem::app/old",
+        FORGE_APP_IDS=f"{APP_ID}, {SITE_APP_ID}",
+        FORGE_ROUTE_SCOPES=f"{SITE_APP_ID}=/compile-adr; {APP_ID} = /verdict/{{commit_sha}};",
+    )
+    assert loaded.forge_app_ids == (APP_ID, SITE_APP_ID)
+    assert loaded.forge_route_scopes == ((SITE_APP_ID, "/compile-adr"), (APP_ID, "/verdict/{commit_sha}"))
+
+
+def test_old_single_forge_app_id_still_accepted(monkeypatch):
+    monkeypatch.setattr(routes, "settings", Settings(database_url=None))
+    monkeypatch.setattr(forge_auth, "settings", settings_from_env(FORGE_APP_ID=SITE_APP_ID))
+    assert client.get("/verdict/abc", headers=SITE_AUTH).json() == NO_DATABASE
+    assert client.get("/verdict/abc", headers=AUTH).status_code == 401
+
+
+def test_scoped_app_reaches_only_its_routes(monkeypatch):
+    monkeypatch.setattr(routes, "settings", Settings(database_url=None))
+    scoped = Settings(
+        forge_app_ids=(APP_ID, SITE_APP_ID),
+        forge_installation_ids=(INSTALLATION_ID,),
+        forge_route_scopes=((SITE_APP_ID, "/compile-adr"),),
+    )
+    monkeypatch.setattr(forge_auth, "settings", scoped)
+    payload = {"page_id": "1", "version": 1, "title": "ADR", "body_text": "text", "owner_account_id": "acct-1"}
+
+    assert client.post("/compile-adr", json=payload, headers=SITE_AUTH).json() == NO_DATABASE
+    for response in (client.get("/verdict/abc", headers=SITE_AUTH), client.post("/waiver", json={}, headers=SITE_AUTH)):
+        assert (response.status_code, response.json()) == (403, {"detail": "route not allowed for this app"})
+    assert client.get("/verdict/abc", headers=AUTH).json() == NO_DATABASE
 
 
 def test_unreachable_forge_signing_keys_return_503(monkeypatch):
@@ -342,9 +394,9 @@ def fake_llm(monkeypatch, reply):
     return prompts
 
 
-def post_compile(page_id, body_text, version=1):
+def post_compile(page_id, body_text, version=1, **fields):
     payload = {"page_id": page_id, "version": version, "title": "ADR-002", "body_text": body_text, "owner_account_id": "acct-1"}
-    return client.post("/compile-adr", json=payload, headers=AUTH)
+    return client.post("/compile-adr", json=payload | fields, headers=AUTH)
 
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
@@ -403,3 +455,60 @@ def test_compiled_rules_reach_verify_diff_fallback(db, monkeypatch, adr_page_id)
     assert result["tier2_status"] == "OK"
     rule_ids = [rule["rule_id"] for rule in calls["tier2"][1] if rule["adr_page_id"] == adr_page_id]
     assert rule_ids == [f"{adr_page_id}-T2-R1", f"{adr_page_id}-T2-R2"]
+
+
+CACHED = {"status": "cached", "tier1_count": 0, "tier2_count": 2, "rejected_quotes": 0}
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compile_adr_skips_an_older_version(db, monkeypatch, adr_page_id):
+    prompts = fake_llm(monkeypatch, TIER2_REPLY)
+    assert post_compile(adr_page_id, ADR_002, version=3).json()["status"] == "compiled"
+
+    stale = post_compile(adr_page_id, ADR_002 + "\nAn older draft.\n", version=2)
+
+    assert (stale.status_code, stale.json()) == (200, CACHED)
+    assert len(prompts) == 1
+    row = db.execute("SELECT confluence_version, raw_text_hash FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,)).fetchone()
+    assert row == (3, hashlib.sha256(ADR_002.encode()).hexdigest())
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compile_adr_race_keeps_the_newer_version(db, monkeypatch, adr_page_id):
+    newer = CompileADRRequest(page_id=adr_page_id, version=2, title="ADR-002", body_text=ADR_002 + "\nNewer.\n", owner_account_id="acct-1")
+    older = newer.model_copy(update={"version": 1, "body_text": ADR_002})
+    results = {}
+
+    async def generate_json(*, prompt, schema):
+        # The newer request compiles and commits while the older one waits on the model.
+        if "newer" not in results:
+            results["newer"] = None
+            with psycopg.connect(os.environ["DATABASE_URL"]) as newer_conn:
+                results["newer"] = await routes.compile_adr(newer, newer_conn)
+        return TIER2_REPLY
+
+    monkeypatch.setattr(routes, "GroqGeminiClient", lambda: SimpleNamespace(generate_json=generate_json))
+    with psycopg.connect(os.environ["DATABASE_URL"]) as older_conn:
+        results["older"] = asyncio.run(routes.compile_adr(older, older_conn))
+
+    assert results["newer"].status == "compiled"
+    assert results["older"].model_dump() == CACHED
+    row = db.execute("SELECT confluence_version, raw_text_hash FROM compiled_adrs WHERE adr_page_id = %s", (adr_page_id,)).fetchone()
+    assert row == (2, hashlib.sha256(newer.body_text.encode()).hexdigest())
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compile_adr_same_body_newer_version_advances_without_model(db, monkeypatch, adr_page_id):
+    prompts = fake_llm(monkeypatch, TIER2_REPLY)
+    post_compile(adr_page_id, ADR_002, version=1)
+    select = "SELECT confluence_version, title, owner_account_id, compiled_rules_json, updated_at FROM compiled_adrs WHERE adr_page_id = %s"
+    before = db.execute(select, (adr_page_id,)).fetchone()
+
+    bumped = post_compile(adr_page_id, ADR_002, version=4, title="ADR-002 renamed", owner_account_id="acct-2")
+
+    assert (bumped.status_code, bumped.json()) == (200, CACHED)
+    assert len(prompts) == 1
+    version, title, owner, compiled_rules, updated_at = db.execute(select, (adr_page_id,)).fetchone()
+    assert (version, title, owner) == (4, "ADR-002 renamed", "acct-2")
+    assert compiled_rules == {"rules": [{**rule, "adr_version": 4} for rule in before[3]["rules"]]}
+    assert updated_at > before[4]

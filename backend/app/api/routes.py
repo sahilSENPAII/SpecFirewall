@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 import hashlib
+from typing import Any
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -45,19 +46,42 @@ def _not_implemented(operation: str) -> None:
     raise HTTPException(status_code=501, detail=f"{operation} is not implemented yet")
 
 
+def _cached(compiled_rules: dict[str, Any]) -> CompileADRResponse:
+    tiers = [rule["tier"] for rule in compiled_rules["rules"]]
+    return CompileADRResponse(status="cached", tier1_count=tiers.count(1), tier2_count=tiers.count(2), rejected_quotes=0)
+
+
 @router.post("/compile-adr", tags=["adrs"])
 async def compile_adr(payload: CompileADRRequest, conn: psycopg.Connection = Depends(get_conn)) -> CompileADRResponse:
     raw_text_hash = hashlib.sha256(payload.body_text.encode()).hexdigest()
-    cached = (
+    stored = (
         await run_in_threadpool(
             conn.execute,
-            "SELECT compiled_rules_json FROM compiled_adrs WHERE adr_page_id = %s AND raw_text_hash = %s",
-            (payload.page_id, raw_text_hash),
+            "SELECT confluence_version, raw_text_hash, compiled_rules_json FROM compiled_adrs WHERE adr_page_id = %s",
+            (payload.page_id,),
         )
     ).fetchone()
-    if cached is not None:
-        tiers = [rule["tier"] for rule in cached[0]["rules"]]
-        return CompileADRResponse(status="cached", tier1_count=tiers.count(1), tier2_count=tiers.count(2), rejected_quotes=0)
+    # A stale request (the stored version is newer) or an unchanged body skips the model.
+    if stored is not None and (stored[0] > payload.version or stored[1] == raw_text_hash):
+        stored_version, _, compiled_rules = stored
+        if stored_version < payload.version:
+            compiled_rules = {"rules": [{**rule, "adr_version": payload.version} for rule in compiled_rules["rules"]]}
+            await run_in_threadpool(
+                conn.execute,
+                "UPDATE compiled_adrs SET confluence_version = %s, title = %s, owner_account_id = %s,"
+                " compiled_rules_json = %s, updated_at = now()"
+                " WHERE adr_page_id = %s AND raw_text_hash = %s AND confluence_version < %s",
+                (
+                    payload.version,
+                    payload.title,
+                    payload.owner_account_id,
+                    Jsonb(compiled_rules),
+                    payload.page_id,
+                    raw_text_hash,
+                    payload.version,
+                ),
+            )
+        return _cached(compiled_rules)
 
     tier1 = compile_tier1(payload.body_text)
     try:
@@ -70,23 +94,34 @@ async def compile_adr(payload: CompileADRRequest, conn: psycopg.Connection = Dep
         for tier, tier_rules in ((1, tier1), (2, semantic))
         for index, rule in enumerate(tier_rules, 1)
     ]
-    await run_in_threadpool(
-        conn.execute,
-        "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
-        " compiled_rules_json, raw_text_hash, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, now())"
-        " ON CONFLICT (adr_page_id) DO UPDATE SET confluence_version = EXCLUDED.confluence_version,"
-        " title = EXCLUDED.title, owner_account_id = EXCLUDED.owner_account_id, module_patterns = EXCLUDED.module_patterns,"
-        " compiled_rules_json = EXCLUDED.compiled_rules_json, raw_text_hash = EXCLUDED.raw_text_hash, updated_at = now()",
-        (
-            payload.page_id,
-            payload.version,
-            payload.title,
-            payload.owner_account_id,
-            sorted({pattern for rule in tier2 for pattern in rule["module_patterns"]}),
-            Jsonb({"rules": rules}),
-            raw_text_hash,
-        ),
-    )
+    written = (
+        await run_in_threadpool(
+            conn.execute,
+            "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
+            " compiled_rules_json, raw_text_hash, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, now())"
+            " ON CONFLICT (adr_page_id) DO UPDATE SET confluence_version = EXCLUDED.confluence_version,"
+            " title = EXCLUDED.title, owner_account_id = EXCLUDED.owner_account_id, module_patterns = EXCLUDED.module_patterns,"
+            " compiled_rules_json = EXCLUDED.compiled_rules_json, raw_text_hash = EXCLUDED.raw_text_hash, updated_at = now()"
+            " WHERE compiled_adrs.confluence_version <= EXCLUDED.confluence_version RETURNING 1",
+            (
+                payload.page_id,
+                payload.version,
+                payload.title,
+                payload.owner_account_id,
+                sorted({pattern for rule in tier2 for pattern in rule["module_patterns"]}),
+                Jsonb({"rules": rules}),
+                raw_text_hash,
+            ),
+        )
+    ).fetchone()
+    if written is None:
+        # A newer version was stored while this one compiled.
+        stored_rules = (
+            await run_in_threadpool(
+                conn.execute, "SELECT compiled_rules_json FROM compiled_adrs WHERE adr_page_id = %s", (payload.page_id,)
+            )
+        ).fetchone()[0]
+        return _cached(stored_rules)
     return CompileADRResponse(
         status="compiled", tier1_count=len(tier1), tier2_count=len(tier2), rejected_quotes=rejected_quotes
     )

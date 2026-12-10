@@ -12,9 +12,22 @@ class Settings:
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    forge_app_id: str = os.getenv("FORGE_APP_ID", "ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84")
+    # FORGE_APP_ID is the older single-app setting, still read when FORGE_APP_IDS is unset.
+    forge_app_ids: tuple[str, ...] = tuple(
+        value.strip()
+        for value in (
+            os.getenv("FORGE_APP_IDS") or os.getenv("FORGE_APP_ID", "ari:cloud:ecosystem::app/c905dd88-58e5-4d6c-8199-88f86ca0ad84")
+        ).split(",")
+        if value.strip()
+    )
     forge_installation_ids: tuple[str, ...] = tuple(
         value.strip() for value in os.getenv("FORGE_INSTALLATION_IDS", "").split(",") if value.strip()
+    )
+    # (app ARI, route path) pairs from "<app ari>=<route>;..."; a listed app may call only its routes.
+    forge_route_scopes: tuple[tuple[str, str], ...] = tuple(
+        (app.strip(), route.strip())
+        for app, _, route in (entry.partition("=") for entry in os.getenv("FORGE_ROUTE_SCOPES", "").split(";"))
+        if app.strip()
     )
 
 
