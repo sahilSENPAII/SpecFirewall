@@ -21,7 +21,7 @@ modules:
       function: keepalive
       interval: fiveMinute
     - key: specfirewall-override-audit
-      function: bitbucket-override-audit
+      function: bitbucket-audit
       interval: hour
   function:
     - key: keepalive
@@ -30,7 +30,7 @@ modules:
       handler: bitbucket/merge_check.onMerge
     - key: bitbucket-verify-push
       handler: bitbucket/merge_check.onCodePushed
-    - key: bitbucket-override-audit
+    - key: bitbucket-audit
       handler: bitbucket/break_glass.auditConfiguration
 remotes:
   - key: specfirewall-backend
