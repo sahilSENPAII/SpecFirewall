@@ -28,7 +28,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The manifest key correction is on `main` in `4a5ba33`. Bitbucket IP allowlisting blocks disposable PR validation from the current network. |
 | Anurag | 2 | The Confluence ADR trigger is in `forge-site-app/` on `main`. Sahil registered the app in `rovo-spike` (`bf8faee`). Anurag deployed `2.0.0` in `anurag-dev` and installed it on Confluence and Jira. Both will configure Render FIT access for `/compile-adr` before the PAYARCH smoke test. |
-| Sahil | 1–4 | The Tier 2 compiler and `POST /compile-adr` are in `a907712`, with the version guard and per-app route scopes in `00d0df8`. The diff parser and Tier 1 call, SQL and schema checks are in `9307d07`, the contract builder and `POST /contract` in `45a4169`, and the contract, runs and compliance read endpoints with migration `004` in `69f4360` (`backend/app/api/routes.py`, `backend/app/schemas.py`, `backend/migrations/004_run_filters.sql`, tests and the contract). Render is live on `2d6afbc` and ready for the signed Gate 1 Groq probe. |
+| Sahil | 1–4 | The Tier 2 compiler and `POST /compile-adr` are in `a907712`, with the version guard and per-app route scopes in `00d0df8`. The diff parser and Tier 1 call, SQL and schema checks are in `9307d07`, the contract builder and `POST /contract` in `45a4169`, and the contract, runs and compliance read endpoints with migration `004` in `69f4360` (`backend/app/api/routes.py`, `backend/app/schemas.py`, `backend/migrations/004_run_filters.sql`, tests and the contract). Render is live on `5b1aaa0`. The `sahil-dev` Bitbucket installation is now allowed for the signed Gate 1 Groq probe. |
 
 ## Next up
 
@@ -41,6 +41,10 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Both | 1 | Gate 1 requires a Forge trigger to reach the deployed backend, reads and writes for all four tables, and validated JSON from Groq. The first two passed on 2026-12-08; validated Groq JSON from Render remains, through `POST /compile-adr` (`a907712`). |
 
 ## Log
+
+### 2026-12-11 IST · Anurag · Sahil Bitbucket installation on Render
+
+Added the verified `sahil-dev` Bitbucket installation to Render's `FORGE_INSTALLATION_IDS`. The earlier Jira installation and Anurag's Bitbucket installation were retained. Render redeployed `5b1aaa0` from `main`, including the Tier 1 compiler. `/health` returned 200 and an unsigned `/runs` call returned 401. Sahil owns the signed probe and will retire his earlier Jira install after it passes.
 
 ### 2026-12-11 IST · Anurag · Shared Neon index and site app installs
 
