@@ -1,6 +1,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 import asyncio
+import difflib
 import hashlib
 import importlib
 import os
@@ -512,3 +513,42 @@ def test_compile_adr_same_body_newer_version_advances_without_model(db, monkeypa
     assert (version, title, owner) == (4, "ADR-002 renamed", "acct-2")
     assert compiled_rules == {"rules": [{**rule, "adr_version": 4} for rule in before[3]["rules"]]}
     assert updated_at > before[4]
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compiled_required_call_rule_blocks_a_real_diff(db, monkeypatch, adr_page_id):
+    required_call = {
+        "severity": "BLOCK",
+        "rule": "Call verifyIdempotencyKey before the payment gateway",
+        "quote": "The functions createPayment, capturePayment and refundPayment must call verifyIdempotencyKey(request.idempotencyKey) before any call to the payment gateway.",
+        "kind": "required_call",
+        "functions": ["createPayment", "capturePayment", "refundPayment"],
+        "call": "verifyIdempotencyKey",
+        "before": ["gateway.charge", "gateway.capture", "gateway.refund"],
+        "paths": ["services/payments/**"],
+    }
+    monkeypatch.setattr(routes, "compile_tier1", lambda text: [required_call])
+    fake_llm(monkeypatch, {"rules": []})
+    assert post_compile(adr_page_id, ADR_002).json()["tier1_count"] == 1
+    path = "services/payments/typescript/payments.ts"
+    old = (Path(__file__).parents[2] / "demo-repo" / path).read_text()
+    new = old.replace('  throw new Error("Synthetic payments implementation is pending");', "  return gateway.charge(orderId);")
+    diff = "".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True), f"a/{path}", f"b/{path}"))
+    issue_key, commit_sha = f"TEST-{uuid.uuid4().hex[:8]}", uuid.uuid4().hex
+
+    payload = {"issue_key": issue_key, "source": "bitbucket_pr", "unified_diff": diff, "commit_sha": commit_sha}
+    result = client.post("/verify-diff", json=payload, headers=AUTH).json()
+
+    assert (result["status"], result["tier2_status"], result["needs_review"]) == ("BLOCKED", "SKIPPED", [])
+    assert result["violations"] == [
+        {
+            "rule_id": f"{adr_page_id}-T1-R1",
+            "adr_page_id": adr_page_id,
+            "severity": "BLOCK",
+            "file": path,
+            "line": 8,
+            "message": "createPayment does not call verifyIdempotencyKey.",
+            "quote": required_call["quote"],
+        }
+    ]
+    assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "BLOCKED"

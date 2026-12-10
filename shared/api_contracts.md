@@ -42,6 +42,18 @@ Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`
 - A run is never `BLOCKED` just because the model is down. `tier2_status` is `TIER2_UNAVAILABLE` and the final `status` comes from Tier 1 alone.
 - `tier2_status` values: `OK`, `TIER2_UNAVAILABLE`, or `SKIPPED` (no Tier 2 rules apply).
 
+## Tier 1 rule kinds
+
+A Tier 1 rule in `compiled_rules_json` or `governing_rules_json` has the governing rule fields (`rule_id`, `adr_page_id`, `adr_version`, `tier` 1, `severity`, `rule`, `quote`) plus `kind` and the fields of that kind below; `compile_tier1` emits exactly these. `calls_schema` checks the three kinds below and ignores any other `kind` (the import and path kinds belong to `diff_imports`). `paths` are globs matched against the repo-relative file path with `fnmatch`, where `*` also matches `/` and a leading `**/` also matches at the repo root. Only added lines are judged.
+
+- `required_call`: `{"kind": "required_call", "functions": ["createPayment", "capturePayment", "refundPayment"], "call": "verifyIdempotencyKey", "before": ["gateway.charge", "gateway.capture", "gateway.refund"], "paths": ["services/payments/**"]}`, with `before` optional. In a matching `.py` or `.ts` file, every function named in `functions` that has an added line must call `call` in its body; when `before` is given, that call must come before the first call to any name in `before`. A function is judged only when its whole definition is in the hunk: for Python, a later line in the hunk must return to the `def`'s indentation, unless the file is new.
+- `raw_sql`: `{"kind": "raw_sql", "calls": ["db.execute", "db.query"], "paths": ["services/**"]}`. In a matching `.py` or `.ts` file, a call on an added line to a name in `calls` is flagged when its first argument is built dynamically: in Python an f-string with a placeholder, `%` formatting, `.format()` or `+`; in TypeScript a template literal with `${}` or `+`. A literal with separate parameters passes. Only the argument expression is checked, not a variable assigned earlier.
+- `schema_break`: `{"kind": "schema_break", "paths": ["**/migrations/*.sql"]}`. An added line in a matching `.sql` file is flagged when it contains `DROP TABLE`, `DROP COLUMN`, `RENAME COLUMN`, `RENAME TABLE`, `RENAME TO` or `ALTER COLUMN <name> TYPE` (or `SET DATA TYPE`), in any case, ignoring `--` comments.
+
+A name in `functions` matches a function, method or arrow-function variable of that name. A name in `call`, `before` or `calls` matches a call whose callee is that name or ends with `.` and that name, so `db.execute` matches `self.db.execute(...)`. Python is parsed with `ast` and TypeScript with tree-sitter; unchanged context at a hunk's edges is dropped until the code parses, and a hunk that still does not parse is skipped.
+
+Each finding has `rule_id`, `adr_page_id`, `severity` and `quote` from the rule, `file`, `line` (the new-file line of the function definition, the call or the migration line) and a one-sentence `message`.
+
 ## `GET /verdict/{commit_sha}`
 
 Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). `violations[]` also contains the run's needs-review items, marked with `citation_valid: false`. A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
@@ -87,3 +99,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 - 2026-12-08: FIT check combined from Sahil's and Anurag's drafts; verdict violations include needs-review items.
 - 2026-12-09: `POST /compile-adr` `version` is an integer, matching `compiled_adrs.confluence_version`, and the endpoint's caching, quote check, stored rule shape and `503` "llm unavailable" are documented. Agreed by Sahil and Anurag.
 - 2026-12-11: `POST /compile-adr` never overwrites a higher stored `confluence_version` (stale requests get `cached`), and the same body under a higher version updates the version without recompiling. Authentication accepts several apps through `FORGE_APP_IDS` (the older `FORGE_APP_ID` still works when it is unset), and `FORGE_ROUTE_SCOPES` limits an app to certain routes with `403` "route not allowed for this app" on any other. Agreed by Sahil and Anurag.
+- 2026-12-11: Tier 1 rule kinds `required_call`, `raw_sql` and `schema_break` are defined, with their fields, matching and finding shape, and `compile_tier1` emits exactly these. Agreed by Sahil and Anurag.

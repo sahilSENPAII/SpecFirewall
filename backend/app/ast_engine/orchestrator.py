@@ -38,7 +38,7 @@ async def verify_diff(conn: psycopg.Connection, payload: VerifyDiffRequest) -> V
         tier2_status = "SKIPPED"
     else:
         try:
-            # shortcut: diff_imports has no hunk parser yet, so the whole diff is one hunk; split once it exists.
+            # shortcut: the judge gets the whole diff as one hunk; split it with ast_engine.diff.parse once its hunk shape is agreed.
             findings += await judge.evaluate([{"diff": payload.unified_diff}], tier2_rules)
             tier2_status = "OK"
         except LLMUnavailable:
