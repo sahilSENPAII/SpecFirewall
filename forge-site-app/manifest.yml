@@ -1,10 +1,7 @@
 app:
-  id: ${SPECFIREWALL_SITE_APP_ID}
+  id: ari:cloud:ecosystem::app/04183d0e-bf9b-4a62-86fb-4d71213978b4
   runtime:
     name: nodejs24.x
-environment:
-  variables:
-    - SPECFIREWALL_SITE_APP_ID
 modules:
   trigger:
     - key: confluence-adr-events
