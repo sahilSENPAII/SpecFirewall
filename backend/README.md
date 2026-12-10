@@ -7,5 +7,5 @@ python -m pip install -e .\backend
 uvicorn app.main:app --reload --app-dir backend
 ```
 
-Only `GET /health` is implemented in this scaffold. Product routes deliberately return `501` until their modules are ready. Put local secrets in the repository-root `.env`; configuration loading is not wired yet.
+The routes are described in `shared/api_contracts.md`; every route except `GET /health` needs a Forge Invocation Token. Put local secrets in the repository-root `.env`; configuration loading is not wired yet.
 

@@ -1,4 +1,4 @@
-"""HTTP route map; handlers not built yet return 501."""
+"""HTTP route map."""
 
 from collections.abc import Iterator
 import hashlib
@@ -10,6 +10,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from starlette.concurrency import run_in_threadpool
 
+from app.a2a import contract_builder
 from app.ast_engine import orchestrator
 from app.core.config import settings
 from app.core.forge_auth import verify_forge_invocation_token
@@ -21,6 +22,7 @@ from app.schemas import (
     CompileADRRequest,
     CompileADRResponse,
     ContractRequest,
+    ContractResponse,
     VerdictResponse,
     VerificationResponse,
     VerifyDiffRequest,
@@ -40,10 +42,6 @@ def get_conn() -> Iterator[psycopg.Connection]:
         raise HTTPException(status_code=503, detail="database unavailable") from None
     with conn:
         yield conn
-
-
-def _not_implemented(operation: str) -> None:
-    raise HTTPException(status_code=501, detail=f"{operation} is not implemented yet")
 
 
 def _cached(compiled_rules: dict[str, Any]) -> CompileADRResponse:
@@ -128,8 +126,8 @@ async def compile_adr(payload: CompileADRRequest, conn: psycopg.Connection = Dep
 
 
 @router.post("/contract", tags=["contracts"])
-def build_contract(payload: ContractRequest) -> None:
-    _not_implemented("Pre-flight contract generation")
+async def build_contract(payload: ContractRequest, conn: psycopg.Connection = Depends(get_conn)) -> ContractResponse:
+    return await run_in_threadpool(contract_builder.build_contract, conn, payload)
 
 
 @router.post("/verify-diff", tags=["verification"])

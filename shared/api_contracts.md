@@ -26,9 +26,17 @@ Errors: `503` with `{"detail": "llm unavailable"}` when Groq and Gemini both fai
 
 ## `POST /contract`
 
-Request: `issue_key`, `epic_key`, `adr_pages[]`, `owner_map`.
+Request: `issue_key`, `epic_key` (optional), `adr_pages[]`, `owner_map`. Each `adr_pages[]` entry is `{"page_id", "title", "version", "url"}` with `version` an integer. `owner_map` is keyed by ADR page ID: `{"<page_id>": {"account_id", "display_name", "team"}}`; a page without an entry is shown with owner "not listed".
 
 Response: `contract_id`, `contract_markdown`, `governing_rules[]`, `owners[]`.
+
+- `governing_rules[]` is a snapshot of the `compiled_adrs` rules of the listed pages, in page order, in the governing rule shape (Tier 1 rules keep their extra fields), with `adr_version` set to the page's `confluence_version`. A later recompile does not change an existing contract.
+- `owners[]` is `owner_map` as a list: `{"adr_page_id", "account_id", "display_name", "team"}`.
+- `contract_markdown` is built without a model call: a title with the issue key, one section per compiled ADR (title, Confluence link, owner and version) listing each rule's severity, rule and verbatim quote as a blockquote, a "Not yet compiled" list for listed pages that have no `compiled_adrs` row, and a "Before you open a PR" checklist of the `BLOCK` rules.
+- A page that is not compiled yet does not fail the request; it appears under "Not yet compiled" and in `resolved_adr_ids`. Duplicate pages are kept once.
+- Each call stores a `preflight_contracts` row. `POST /verify-diff` uses the latest contract for the issue and sets `contract_id` on the run.
+
+Errors: `422` when a field is missing or has the wrong type; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
 ## `POST /verify-diff`
 
@@ -100,3 +108,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 - 2026-12-09: `POST /compile-adr` `version` is an integer, matching `compiled_adrs.confluence_version`, and the endpoint's caching, quote check, stored rule shape and `503` "llm unavailable" are documented. Agreed by Sahil and Anurag.
 - 2026-12-11: `POST /compile-adr` never overwrites a higher stored `confluence_version` (stale requests get `cached`), and the same body under a higher version updates the version without recompiling. Authentication accepts several apps through `FORGE_APP_IDS` (the older `FORGE_APP_ID` still works when it is unset), and `FORGE_ROUTE_SCOPES` limits an app to certain routes with `403` "route not allowed for this app" on any other. Agreed by Sahil and Anurag.
 - 2026-12-11: Tier 1 rule kinds `required_call`, `raw_sql` and `schema_break` are defined, with their fields, matching and finding shape, and `compile_tier1` emits exactly these. Agreed by Sahil and Anurag.
+- 2026-12-11: `POST /contract` request shapes are fixed: `adr_pages[]` entries are `{page_id, title, version, url}` and `owner_map` is `{page_id: {account_id, display_name, team}}`; `owners[]` entries add `adr_page_id`. Agreed by Sahil and Anurag.

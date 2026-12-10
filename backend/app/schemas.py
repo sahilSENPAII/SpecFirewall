@@ -20,11 +20,24 @@ class CompileADRResponse(BaseModel):
     rejected_quotes: int
 
 
+class ADRPage(BaseModel):
+    page_id: str
+    title: str
+    version: int
+    url: str
+
+
+class Owner(BaseModel):
+    account_id: str
+    display_name: str
+    team: str
+
+
 class ContractRequest(BaseModel):
     issue_key: str
     epic_key: str | None = None
-    adr_pages: list[dict[str, Any]]
-    owner_map: dict[str, Any]
+    adr_pages: list[ADRPage]
+    owner_map: dict[str, Owner]
 
 
 class ContractResponse(BaseModel):

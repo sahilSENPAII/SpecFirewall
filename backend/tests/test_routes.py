@@ -111,6 +111,7 @@ def test_invalid_forge_token_returns_401(authorization):
         client.post("/waiver", json={}, headers=headers),
         client.post("/verify-diff", json={}, headers=headers),
         client.post("/compile-adr", json={}, headers=headers),
+        client.post("/contract", json={}, headers=headers),
     )
     for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
@@ -552,3 +553,132 @@ def test_compiled_required_call_rule_blocks_a_real_diff(db, monkeypatch, adr_pag
         }
     ]
     assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "BLOCKED"
+
+
+IDEMPOTENCY_RULE = {
+    "rule_id": "adr-2-T1-R1",
+    "adr_version": 1,
+    "tier": 1,
+    "severity": "BLOCK",
+    "rule": "Call verifyIdempotencyKey before the payment gateway",
+    "quote": "The functions createPayment, capturePayment and refundPayment must call verifyIdempotencyKey(request.idempotencyKey) before any call to the payment gateway.",
+    "kind": "required_call",
+    "functions": ["createPayment", "capturePayment", "refundPayment"],
+    "call": "verifyIdempotencyKey",
+    "paths": ["services/payments/**"],
+}
+RETRIES_RULE = {
+    "rule_id": "adr-2-T2-R1",
+    "adr_version": 1,
+    "tier": 2,
+    "severity": "WARN",
+    "rule": "Keep retries safe for clients",
+    "quote": "Retries are safe for clients.",
+}
+SQL_RULE = {
+    "rule_id": "adr-3-T2-R1",
+    "adr_version": 2,
+    "tier": 2,
+    "severity": "BLOCK",
+    "rule": "Pass SQL values as parameters",
+    "quote": "SQL statements must be parameterized and must never be built by string interpolation or concatenation of request data.",
+}
+OWNER = {"account_id": "acct-2", "display_name": "Priya Raman", "team": "Payments Platform"}
+
+
+@pytest.fixture
+def compiled_page(db):
+    page_ids = []
+
+    def insert(version, rules):
+        page_id = f"adr-{uuid.uuid4().hex[:8]}"
+        page_ids.append(page_id)
+        db.execute(
+            "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
+            " compiled_rules_json, raw_text_hash) VALUES (%s, %s, 'title', 'acct-1', %s, %s, 'hash')",
+            (page_id, version, [], Jsonb({"rules": [{**rule, "adr_page_id": page_id} for rule in rules]})),
+        )
+        return page_id
+
+    yield insert
+    db.execute("DELETE FROM compiled_adrs WHERE adr_page_id = ANY(%s)", (page_ids,))
+
+
+def adr_page(page_id, title, version=1):
+    return {"page_id": page_id, "title": title, "version": version, "url": f"https://example.atlassian.net/wiki/pages/{page_id}"}
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_contract_snapshots_compiled_rules_and_lists_uncompiled_pages(db, compiled_page):
+    payments, sql = compiled_page(3, [IDEMPOTENCY_RULE, RETRIES_RULE]), compiled_page(5, [SQL_RULE])
+    draft = f"adr-{uuid.uuid4().hex[:8]}"
+    issue_key = f"TEST-{uuid.uuid4().hex[:8]}"
+    payload = {
+        "issue_key": issue_key,
+        "epic_key": "PAY-1",
+        "adr_pages": [
+            adr_page(payments, "ADR-002: Every payment handler checks an idempotency key"),
+            adr_page(sql, "ADR-003: All SQL uses parameterized queries"),
+            adr_page(draft, "ADR-006: Draft retry budget", version=2),
+            adr_page(payments, "ADR-002: Every payment handler checks an idempotency key"),
+        ],
+        "owner_map": {payments: OWNER},
+    }
+
+    response = client.post("/contract", json=payload, headers=AUTH)
+
+    assert response.status_code == 200
+    contract = response.json()
+    assert contract["governing_rules"] == [
+        {**IDEMPOTENCY_RULE, "adr_page_id": payments, "adr_version": 3},
+        {**RETRIES_RULE, "adr_page_id": payments, "adr_version": 3},
+        {**SQL_RULE, "adr_page_id": sql, "adr_version": 5},
+    ]
+    assert contract["owners"] == [{"adr_page_id": payments, **OWNER}]
+    markdown = contract["contract_markdown"]
+    for text in (
+        f"# Pre-flight contract for {issue_key}",
+        "## ADR-002: Every payment handler checks an idempotency key",
+        f"[Open in Confluence](https://example.atlassian.net/wiki/pages/{payments}) · Owner: Priya Raman (Payments Platform) · Version 3",
+        "## ADR-003: All SQL uses parameterized queries",
+        "Owner: not listed · Version 5",
+        f"> {IDEMPOTENCY_RULE['quote']}",
+        f"> {RETRIES_RULE['quote']}",
+        f"> {SQL_RULE['quote']}",
+        f"## Not yet compiled\n\n- [ADR-006: Draft retry budget](https://example.atlassian.net/wiki/pages/{draft}), version 2",
+    ):
+        assert text in markdown
+    assert markdown.endswith(
+        "## Before you open a PR\n\n"
+        "- [ ] Call verifyIdempotencyKey before the payment gateway (ADR-002: Every payment handler checks an idempotency key)\n"
+        "- [ ] Pass SQL values as parameters (ADR-003: All SQL uses parameterized queries)\n"
+    )
+    assert markdown.count("## ADR-002") == 1
+    row = db.execute(
+        "SELECT jira_issue_key, epic_key, resolved_adr_ids, owner_map_json, governing_rules_json, contract_markdown"
+        " FROM preflight_contracts WHERE contract_id = %s",
+        (contract["contract_id"],),
+    ).fetchone()
+    assert row == (issue_key, "PAY-1", [payments, sql, draft], {payments: OWNER}, contract["governing_rules"], markdown)
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_verify_diff_uses_the_contract_snapshot_after_a_recompile(db, monkeypatch, compiled_page):
+    page_id = compiled_page(3, [IDEMPOTENCY_RULE, RETRIES_RULE])
+    issue_key = f"TEST-{uuid.uuid4().hex[:8]}"
+    payload = {"issue_key": issue_key, "adr_pages": [adr_page(page_id, "ADR-002")], "owner_map": {}}
+    contract = client.post("/contract", json=payload, headers=AUTH).json()
+
+    fake_llm(monkeypatch, TIER2_REPLY)
+    assert post_compile(page_id, ADR_002, version=4).json()["status"] == "compiled"
+    recompiled = db.execute("SELECT compiled_rules_json FROM compiled_adrs WHERE adr_page_id = %s", (page_id,)).fetchone()[0]
+    assert recompiled["rules"] != contract["governing_rules"]
+    stored = db.execute("SELECT governing_rules_json FROM preflight_contracts WHERE contract_id = %s", (contract["contract_id"],)).fetchone()[0]
+    assert stored == contract["governing_rules"]
+
+    calls = fake_checks(monkeypatch)
+    result = post_verify(issue_key)
+    run_contract = db.execute("SELECT contract_id FROM verification_runs WHERE run_id = %s", (result["run_id"],)).fetchone()[0]
+    assert run_contract == uuid.UUID(contract["contract_id"])
+    assert calls["tier1"][1] == [contract["governing_rules"][0]]
+    assert calls["tier2"][1] == [contract["governing_rules"][1]]
