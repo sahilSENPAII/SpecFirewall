@@ -408,7 +408,7 @@ def post_compile(page_id, body_text, version=1, **fields):
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
 def test_compile_adr_stores_rules_and_skips_unchanged_text(db, monkeypatch, adr_page_id):
     prompts = fake_llm(monkeypatch, TIER2_REPLY)
-    compiled = {"status": "compiled", "tier1_count": 0, "tier2_count": 2, "rejected_quotes": 1}
+    compiled = {"status": "compiled", "tier1_count": 1, "tier2_count": 2, "rejected_quotes": 1}
 
     first = post_compile(adr_page_id, ADR_002)
     assert (first.status_code, first.json()) == (200, compiled)
@@ -420,15 +420,17 @@ def test_compile_adr_stores_rules_and_skips_unchanged_text(db, monkeypatch, adr_
     version, title, owner, module_patterns, compiled_rules, raw_text_hash = db.execute(select, (adr_page_id,)).fetchone()
     assert (version, title, owner, raw_text_hash) == (1, "ADR-002", "acct-1", hashlib.sha256(ADR_002.encode()).hexdigest())
     assert module_patterns == ["services/payments/**", "services/payments/api/**"]
-    assert all(rule.keys() == GoverningRule.__required_keys__ for rule in compiled_rules["rules"])
+    tier1, *tier2 = compiled_rules["rules"]
+    assert tier1["kind"] == "required_call"
+    assert tier1["call"] == "verifyIdempotencyKey"
+    assert tier1["quote"] in ADR_002
+    assert all(rule.keys() == GoverningRule.__required_keys__ for rule in tier2)
     kept = [TIER2_REPLY["rules"][0], TIER2_REPLY["rules"][2]]
-    assert compiled_rules == {
-        "rules": [
-            {"rule_id": f"{adr_page_id}-T2-R{index}", "adr_page_id": adr_page_id, "adr_version": 1, "tier": 2,
-             "severity": rule["severity"], "rule": rule["rule"], "quote": rule["quote"]}
-            for index, rule in enumerate(kept, 1)
-        ]
-    }
+    assert tier2 == [
+        {"rule_id": f"{adr_page_id}-T2-R{index}", "adr_page_id": adr_page_id, "adr_version": 1, "tier": 2,
+         "severity": rule["severity"], "rule": rule["rule"], "quote": rule["quote"]}
+        for index, rule in enumerate(kept, 1)
+    ]
 
     cached = post_compile(adr_page_id, ADR_002)
     assert (cached.status_code, cached.json()) == (200, {**compiled, "status": "cached", "rejected_quotes": 0})
@@ -463,7 +465,7 @@ def test_compiled_rules_reach_verify_diff_fallback(db, monkeypatch, adr_page_id)
     assert rule_ids == [f"{adr_page_id}-T2-R1", f"{adr_page_id}-T2-R2"]
 
 
-CACHED = {"status": "cached", "tier1_count": 0, "tier2_count": 2, "rejected_quotes": 0}
+CACHED = {"status": "cached", "tier1_count": 1, "tier2_count": 2, "rejected_quotes": 0}
 
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
@@ -522,17 +524,6 @@ def test_compile_adr_same_body_newer_version_advances_without_model(db, monkeypa
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
 def test_compiled_required_call_rule_blocks_a_real_diff(db, monkeypatch, adr_page_id):
-    required_call = {
-        "severity": "BLOCK",
-        "rule": "Call verifyIdempotencyKey before the payment gateway",
-        "quote": "The functions createPayment, capturePayment and refundPayment must call verifyIdempotencyKey(request.idempotencyKey) before any call to the payment gateway.",
-        "kind": "required_call",
-        "functions": ["createPayment", "capturePayment", "refundPayment"],
-        "call": "verifyIdempotencyKey",
-        "before": ["gateway.charge", "gateway.capture", "gateway.refund"],
-        "paths": ["services/payments/**"],
-    }
-    monkeypatch.setattr(routes, "compile_tier1", lambda text: [required_call])
     fake_llm(monkeypatch, {"rules": []})
     assert post_compile(adr_page_id, ADR_002).json()["tier1_count"] == 1
     path = "services/payments/typescript/payments.ts"
@@ -553,7 +544,7 @@ def test_compiled_required_call_rule_blocks_a_real_diff(db, monkeypatch, adr_pag
             "file": path,
             "line": 8,
             "message": "createPayment does not call verifyIdempotencyKey.",
-            "quote": required_call["quote"],
+            "quote": "The functions createPayment, capturePayment and refundPayment must call verifyIdempotencyKey(request.idempotencyKey) before any call to the payment gateway.",
         }
     ]
     assert client.get(f"/verdict/{commit_sha}", headers=AUTH).json()["status"] == "BLOCKED"
