@@ -38,6 +38,12 @@ Response: `contract_id`, `contract_markdown`, `governing_rules[]`, `owners[]`.
 
 Errors: `422` when a field is missing or has the wrong type; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
 
+## `GET /contract/{issue_key}/latest`
+
+Response `200`: the newest `preflight_contracts` row for the issue (by `created_at`): `contract_id`, `issue_key`, `epic_key`, `contract_markdown`, `governing_rules[]`, `owners[]` (the same shapes as `POST /contract`) and `created_at` (ISO 8601).
+
+Errors: `404` with `{"detail": "no contract for issue"}`; `503` when the database is not configured or unreachable, as for `GET /verdict`.
+
 ## `POST /verify-diff`
 
 Request: `issue_key`, `source` (`mcp_ide`, `bitbucket_pr`, or `judge_sim`), `unified_diff`, optional `pr_id`, optional `commit_sha`.
@@ -67,6 +73,32 @@ Each finding has `rule_id`, `adr_page_id`, `severity` and `quote` from the rule,
 Response `200`: the latest verification run for the commit (by `created_at`): `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), and `violations[]` (from `violations_json`). `violations[]` also contains the run's needs-review items, marked with `citation_valid: false`. A cache miss may trigger a recomputation at the caller/orchestrator boundary; merge-time code should normally read the cached verdict.
 
 Errors: `404` with `{"detail": "no verdict for commit"}` when no run exists for the commit; `503` when `DATABASE_URL` is not set, or with `{"detail": "database unavailable"}` when the database is unreachable.
+
+## `GET /runs`
+
+Query: optional `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW` or `OVERRIDDEN`), optional `source` (`mcp_ide`, `bitbucket_pr` or `judge_sim`), optional `issue_key`, and `limit` (default 20, 1 to 100). Filters combine with AND.
+
+Response `200`: a JSON array of runs, newest first, each with `run_id`, `source`, `pr_id`, `jira_issue_key`, `commit_sha`, `status`, `tier2_status`, `latency_ms`, `created_at`, `violation_count` (findings in the run, not counting needs-review items) and `blocking_adr_page_ids` (the distinct, sorted ADR page IDs with a `BLOCK` finding that is not a needs-review item).
+
+Errors: `422` for a `status` or `source` outside those values or a `limit` out of range; `503` as for `GET /verdict`.
+
+## `GET /compliance/summary`
+
+Query: `days` (default 7, 1 to 90). The window is the last `days` days by `created_at`.
+
+Response `200`:
+- `days`, `total_runs`.
+- `by_status` and `by_source`: counts for every status and source, with zeros included, by each run's current status.
+- `needs_review_rate` and `tier2_unavailable_rate`: the share of runs with status `NEEDS_REVIEW` and with `tier2_status` `TIER2_UNAVAILABLE`, from 0 to 1, and 0 when there are no runs.
+- `latency_p50_ms` and `latency_p95_ms`: `percentile_cont` over `latency_ms`, or `null` when there are no runs.
+- `top_adr_pages`: up to 5 `{"adr_page_id", "title", "block_findings"}` ordered by `BLOCK` findings, with `title` from `compiled_adrs` or `null` when the page is not compiled.
+- `top_rules`: up to 5 `{"rule_id", "adr_page_id", "block_findings"}` ordered the same way.
+- `waiver_count`: waivers created in the window.
+- `chain_valid`: the result of re-verifying the whole waiver chain.
+
+`BLOCK` findings exclude needs-review items (`citation_valid: false`).
+
+Errors: `422` for `days` out of range; `503` as for `GET /verdict`.
 
 ## `POST /waiver`
 
@@ -109,3 +141,4 @@ A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events 
 - 2026-12-11: `POST /compile-adr` never overwrites a higher stored `confluence_version` (stale requests get `cached`), and the same body under a higher version updates the version without recompiling. Authentication accepts several apps through `FORGE_APP_IDS` (the older `FORGE_APP_ID` still works when it is unset), and `FORGE_ROUTE_SCOPES` limits an app to certain routes with `403` "route not allowed for this app" on any other. Agreed by Sahil and Anurag.
 - 2026-12-11: Tier 1 rule kinds `required_call`, `raw_sql` and `schema_break` are defined, with their fields, matching and finding shape, and `compile_tier1` emits exactly these. Agreed by Sahil and Anurag.
 - 2026-12-11: `POST /contract` request shapes are fixed: `adr_pages[]` entries are `{page_id, title, version, url}` and `owner_map` is `{page_id: {account_id, display_name, team}}`; `owners[]` entries add `adr_page_id`. Agreed by Sahil and Anurag.
+- 2026-12-11: added `GET /contract/{issue_key}/latest`, `GET /runs` and `GET /compliance/summary` for the Rovo actions, MCP tools and the Control Tower page. Migration `004` adds an index on `verification_runs (status, source, created_at DESC)` for them; they also work without it. Agreed by Sahil and Anurag.

@@ -18,6 +18,7 @@ import pytest
 from app.api import routes
 from app.ast_engine import calls_schema, diff_imports
 from app.core import config, forge_auth
+from app.db.waiver_chain import append_waiver
 from app.core.config import Settings
 from app.db.models_adr import GoverningRule
 from app.llm import judge
@@ -112,6 +113,9 @@ def test_invalid_forge_token_returns_401(authorization):
         client.post("/verify-diff", json={}, headers=headers),
         client.post("/compile-adr", json={}, headers=headers),
         client.post("/contract", json={}, headers=headers),
+        client.get("/contract/PAY-2/latest", headers=headers),
+        client.get("/runs", headers=headers),
+        client.get("/compliance/summary", headers=headers),
     )
     for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
@@ -682,3 +686,129 @@ def test_verify_diff_uses_the_contract_snapshot_after_a_recompile(db, monkeypatc
     assert run_contract == uuid.UUID(contract["contract_id"])
     assert calls["tier1"][1] == [contract["governing_rules"][0]]
     assert calls["tier2"][1] == [contract["governing_rules"][1]]
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_latest_contract_wins_and_missing_contract_is_404(db):
+    issue_key = f"TEST-{uuid.uuid4().hex[:8]}"
+    page = adr_page(f"adr-{uuid.uuid4().hex[:8]}", "ADR-006: Draft retry budget")
+    payload = {"issue_key": issue_key, "adr_pages": [page], "owner_map": {}}
+    client.post("/contract", json=payload, headers=AUTH)
+    newer = client.post("/contract", json={**payload, "epic_key": "PAY-1", "owner_map": {page["page_id"]: OWNER}}, headers=AUTH).json()
+
+    latest = client.get(f"/contract/{issue_key}/latest", headers=AUTH).json()
+
+    assert latest.pop("created_at")
+    assert latest == {**newer, "issue_key": issue_key, "epic_key": "PAY-1"}
+    missing = client.get(f"/contract/TEST-{uuid.uuid4().hex[:8]}/latest", headers=AUTH)
+    assert (missing.status_code, missing.json()) == (404, {"detail": "no contract for issue"})
+
+
+@pytest.fixture
+def isolated_conn(db):
+    """One transaction, with every run and waiver deleted, that the routes use and that is rolled back afterwards."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        try:
+            conn.execute("DELETE FROM waiver_audit_log")
+            conn.execute("DELETE FROM verification_runs")
+            app.dependency_overrides[routes.get_conn] = lambda: conn
+            yield conn
+        finally:
+            app.dependency_overrides.pop(routes.get_conn, None)
+            conn.rollback()
+
+
+def seed_run(conn, status, source, issue_key, age, findings=(), tier2_status="OK", latency_ms=100):
+    run_id = str(uuid.uuid4())
+    conn.execute(
+        "INSERT INTO verification_runs (run_id, source, jira_issue_key, status, violations_json, tier2_status,"
+        " latency_ms, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, now() - %s::interval)",
+        (run_id, source, issue_key, status, Jsonb(list(findings)), tier2_status, latency_ms, age),
+    )
+    return run_id
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_runs_filter_limit_and_order(isolated_conn):
+    runs = [
+        seed_run(isolated_conn, "BLOCKED", "bitbucket_pr", "PAY-2", "1 minute", [BLOCK, WARN, UNCITED]),
+        seed_run(isolated_conn, "PASS", "mcp_ide", "PAY-2", "2 minutes"),
+        seed_run(isolated_conn, "NEEDS_REVIEW", "bitbucket_pr", "PAY-3", "3 minutes", [UNCITED]),
+        seed_run(isolated_conn, "PASS", "judge_sim", "PAY-3", "4 minutes"),
+    ]
+
+    def run_ids(query=""):
+        response = client.get(f"/runs{query}", headers=AUTH)
+        assert response.status_code == 200
+        return [run["run_id"] for run in response.json()]
+
+    first = client.get("/runs?limit=1", headers=AUTH).json()[0]
+    assert first.pop("created_at")
+    assert first == {
+        "run_id": runs[0],
+        "source": "bitbucket_pr",
+        "pr_id": None,
+        "jira_issue_key": "PAY-2",
+        "commit_sha": None,
+        "status": "BLOCKED",
+        "tier2_status": "OK",
+        "latency_ms": 100,
+        "violation_count": 2,
+        "blocking_adr_page_ids": ["adr-3"],
+    }
+    assert run_ids() == runs
+    assert run_ids("?limit=2") == runs[:2]
+    assert run_ids("?status=PASS") == [runs[1], runs[3]]
+    assert run_ids("?source=bitbucket_pr") == [runs[0], runs[2]]
+    assert run_ids("?issue_key=PAY-3") == [runs[2], runs[3]]
+    assert run_ids("?status=PASS&issue_key=PAY-3") == [runs[3]]
+    for query in ("?status=FAILED", "?source=cli", "?limit=0", "?limit=101"):
+        assert client.get(f"/runs{query}", headers=AUTH).status_code == 422
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_compliance_summary_over_the_window(isolated_conn):
+    titled, untitled = f"adr-{uuid.uuid4().hex[:8]}", f"adr-{uuid.uuid4().hex[:8]}"
+    isolated_conn.execute(
+        "INSERT INTO compiled_adrs (adr_page_id, confluence_version, title, owner_account_id, module_patterns,"
+        " compiled_rules_json, raw_text_hash) VALUES (%s, 1, 'ADR-002: Idempotency keys', 'acct-1', '{}', %s, 'hash')",
+        (titled, Jsonb({"rules": []})),
+    )
+
+    def block(page, rule_id, **fields):
+        return {"rule_id": rule_id, "adr_page_id": page, "severity": "BLOCK", **fields}
+
+    blocked = seed_run(isolated_conn, "BLOCKED", "bitbucket_pr", "PAY-2", "1 hour", [block(titled, "R1"), block(titled, "R2"), {**WARN, "adr_page_id": untitled}], latency_ms=100)
+    seed_run(isolated_conn, "BLOCKED", "mcp_ide", "PAY-2", "1 day", [block(titled, "R1"), block(untitled, "R3")], latency_ms=200)
+    seed_run(isolated_conn, "NEEDS_REVIEW", "bitbucket_pr", "PAY-3", "2 days", [block(untitled, "R3", citation_valid=False)], latency_ms=300)
+    seed_run(isolated_conn, "PASS", "judge_sim", "PAY-3", "6 days", tier2_status="TIER2_UNAVAILABLE", latency_ms=400)
+    seed_run(isolated_conn, "BLOCKED", "bitbucket_pr", "PAY-4", "10 days", [block(untitled, "R3")] * 3, latency_ms=9000)
+    append_waiver(isolated_conn, blocked, titled, "acct-1", "approved exception")
+
+    summary = client.get("/compliance/summary", headers=AUTH).json()
+
+    assert summary == {
+        "days": 7,
+        "total_runs": 4,
+        "by_status": {"PASS": 1, "BLOCKED": 2, "NEEDS_REVIEW": 1, "OVERRIDDEN": 0},
+        "by_source": {"mcp_ide": 1, "bitbucket_pr": 2, "judge_sim": 1},
+        "needs_review_rate": 0.25,
+        "tier2_unavailable_rate": 0.25,
+        "latency_p50_ms": 250.0,
+        "latency_p95_ms": pytest.approx(385.0),
+        "top_adr_pages": [
+            {"adr_page_id": titled, "title": "ADR-002: Idempotency keys", "block_findings": 3},
+            {"adr_page_id": untitled, "title": None, "block_findings": 1},
+        ],
+        "top_rules": [
+            {"rule_id": "R1", "adr_page_id": titled, "block_findings": 2},
+            {"rule_id": "R2", "adr_page_id": titled, "block_findings": 1},
+            {"rule_id": "R3", "adr_page_id": untitled, "block_findings": 1},
+        ],
+        "waiver_count": 1,
+        "chain_valid": True,
+    }
+    wider = client.get("/compliance/summary?days=30", headers=AUTH).json()
+    assert (wider["total_runs"], wider["top_adr_pages"][0]) == (5, {"adr_page_id": untitled, "title": None, "block_findings": 4})
+    for query in ("?days=0", "?days=91"):
+        assert client.get(f"/compliance/summary{query}", headers=AUTH).status_code == 422

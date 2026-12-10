@@ -10,3 +10,6 @@ Apply `003_adr_contracts.sql` after `001` and `002`. The writer supplies the con
 
 `preflight_contracts.governing_rules_json` stores a build-time snapshot. Each rule contains `rule_id`, `adr_page_id`, `adr_version`, `tier`, `severity`, `rule`, and the exact ADR `quote`. `owner_map_json` maps each ADR page ID to `account_id`, `display_name`, and `team`. Keep previous contracts so runs can reference the version they used. The `(jira_issue_key, created_at DESC)` index supports finding the latest contract for an issue.
 
+## Migration 004: run filters
+
+Apply `004_run_filters.sql` after `003`. It adds the `(status, source, created_at DESC)` index on `verification_runs` for `GET /runs` and `GET /compliance/summary`.

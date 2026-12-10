@@ -1,8 +1,12 @@
 """Initial request and response shapes shared with Forge integrations."""
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel
+
+RunStatus = Literal["PASS", "BLOCKED", "NEEDS_REVIEW", "OVERRIDDEN"]
+RunSource = Literal["mcp_ide", "bitbucket_pr", "judge_sim"]
 
 
 class CompileADRRequest(BaseModel):
@@ -47,6 +51,12 @@ class ContractResponse(BaseModel):
     owners: list[dict[str, Any]]
 
 
+class LatestContractResponse(ContractResponse):
+    issue_key: str
+    epic_key: str | None
+    created_at: datetime
+
+
 class VerifyDiffRequest(BaseModel):
     issue_key: str
     source: Literal["mcp_ide", "bitbucket_pr", "judge_sim"]
@@ -84,3 +94,32 @@ class WaiverResponse(BaseModel):
     chain_valid: bool
     status: Literal["PASS", "BLOCKED", "NEEDS_REVIEW", "OVERRIDDEN"]
 
+
+
+class RunSummary(BaseModel):
+    run_id: str
+    source: RunSource
+    pr_id: str | None
+    jira_issue_key: str
+    commit_sha: str | None
+    status: RunStatus
+    tier2_status: str
+    latency_ms: int
+    created_at: datetime
+    violation_count: int
+    blocking_adr_page_ids: list[str]
+
+
+class ComplianceSummary(BaseModel):
+    days: int
+    total_runs: int
+    by_status: dict[str, int]
+    by_source: dict[str, int]
+    needs_review_rate: float
+    tier2_unavailable_rate: float
+    latency_p50_ms: float | None
+    latency_p95_ms: float | None
+    top_adr_pages: list[dict[str, Any]]
+    top_rules: list[dict[str, Any]]
+    waiver_count: int
+    chain_valid: bool
