@@ -1,0 +1,28 @@
+app:
+  id: ${SPECFIREWALL_SITE_APP_ID}
+  runtime:
+    name: nodejs24.x
+environment:
+  variables:
+    - SPECFIREWALL_SITE_APP_ID
+modules:
+  trigger:
+    - key: confluence-adr-events
+      function: confluence-adr
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+        - avi:confluence:added:label
+  function:
+    - key: confluence-adr
+      handler: confluence/adr_trigger.onPageEvent
+remotes:
+  - key: specfirewall-backend
+    baseUrl: https://specfirewall.onrender.com
+    operations:
+      - compute
+permissions:
+  scopes:
+    - read:confluence-content.summary
+    - read:confluence-space.summary
+    - read:page:confluence

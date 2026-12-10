@@ -1,0 +1,12 @@
+{
+  "name": "specfirewall-forge-site-app",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/events": "^3.0.12"
+  }
+}
