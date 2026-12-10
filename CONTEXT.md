@@ -26,7 +26,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The manifest key correction is on `main` in `4a5ba33`. Bitbucket IP allowlisting blocks disposable PR validation from the current network. |
+| Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The manifest key correction is on `main` in `4a5ba33`. The sandbox is accessible. The real check blocks disposable PR #2 before verdict lookup because Bitbucket returns abbreviated commit hashes. |
 | Anurag | 2 | The Confluence ADR trigger is in `forge-site-app/` on `main`. Sahil registered the app in `rovo-spike` (`bf8faee`). Anurag deployed `2.0.0` in `anurag-dev` and installed it on Confluence and Jira. Render FIT access for the site app is configured: `FORGE_APP_IDS` lists both apps, `FORGE_INSTALLATION_IDS` both site installations, and `FORGE_ROUTE_SCOPES` limits the site app to `/compile-adr`. The PAYARCH smoke test is next. |
 | Sahil | 1–4 | The Tier 2 compiler and `POST /compile-adr` are in `a907712`, with the version guard and per-app route scopes in `00d0df8`. The diff parser and Tier 1 call, SQL and schema checks are in `9307d07`, the contract builder and `POST /contract` in `45a4169`, and the contract, runs and compliance read endpoints with migration `004` in `69f4360` (`backend/app/api/routes.py`, `backend/app/schemas.py`, `backend/migrations/004_run_filters.sql`, tests and the contract). Render is live on `5b1aaa0`, and Gate 1 passed from the `sahil-dev` Bitbucket installation on 2026-12-11. The temporary probe in `forge-app/src/backend/keepalive.js` was never committed, is reverted, and `sahil-dev` is redeployed without it. |
 
@@ -35,12 +35,16 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1, 5 | Coordinate approved sandbox access with Sahil and verify the push, block, and waiver flow on a disposable PR before enabling enforcement on `demo-repo`. The issue panel still needs `POST /waiver` wiring. |
+| Anurag | 1, 5 | Resolve Bitbucket PR commit abbreviations to canonical hashes and rerun the push and merge checks on sandbox PR #2 before enabling enforcement on `demo-repo`. The issue panel still needs `POST /waiver` wiring. |
 | Sahil | 1 | Gate 1 is closed. Remove the uninstalled `sahil-dev` Jira installation (`07903b3a…`) from `FORGE_INSTALLATION_IDS` on Render. |
 | Sahil | 4 | Wire the `list_blocked_prs` and `summarize_adr_compliance` Rovo actions to `GET /runs` and `GET /compliance/summary`, and MCP tools 3–4 in `forge-site-app`. Site modules belong there. `forge-app` contains Bitbucket merge checks and keepalive. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-11 IST · Anurag · Real Bitbucket sandbox check
+
+Bitbucket access worked. Configured `SpecFirewall verdict` as Required and enabled `SpecFirewall push verification` in `merge-spike-sandbox`. Disposable PR #2 targets a temporary branch distinct from sandbox `main`, so the old spike check did not participate. The real verdict check refused the merge. Adding `PAY-2` and pushing a README-only commit still failed in the push check with the same PR-read error. The Bitbucket API returned 12-character source and destination hashes, which the current handler rejects. The commit API resolved both to matching full 40-character hashes. Next, resolve abbreviated hashes in the Forge handler and rerun the failing and passing paths. The PR is open for retesting.
 
 ### 2026-12-11 IST · Sahil · Phase 1 Gate 1 passed
 
