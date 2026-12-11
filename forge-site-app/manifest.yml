@@ -2,6 +2,14 @@ app:
   id: ari:cloud:ecosystem::app/04183d0e-bf9b-4a62-86fb-4d71213978b4
   runtime:
     name: nodejs24.x
+  rovo:
+    tag: specfw
+    description: Checks code changes against Confluence ADRs and reports blocked PRs and waivers.
+    keywords:
+      - adr
+      - architecture
+      - compliance
+      - preflight
 modules:
   trigger:
     - key: confluence-adr-events
@@ -10,9 +18,105 @@ modules:
         - avi:confluence:created:page
         - avi:confluence:updated:page
         - avi:confluence:added:label
+  rovo:agent:
+    - key: specfirewall-agent
+      name: SpecFirewall
+      description: Reports pull requests blocked by ADR violations and ADR compliance over time.
+      prompt: >
+        You are SpecFirewall. SpecFirewall enforces the team's architecture decision records (ADRs),
+        which live in Confluence, on code changes, and blocks pull requests that violate them.
+        Use list-blocked-prs to show which pull requests are blocked and by which ADR pages, and
+        summarize-adr-compliance for compliance numbers over a number of days.
+        Report only what the actions return; never invent ADRs, violations or waivers.
+        Waivers are approved only by the ADR owner in the SpecFirewall Jira issue panel.
+      conversationStarters:
+        - Which pull requests are blocked right now?
+        - How did we do on ADR compliance this week?
+      actions:
+        - list-blocked-prs
+        - summarize-adr-compliance
+  rovo:mcp:
+    - key: specfirewall-mcp
+      name: SpecFirewall
+      tools:
+        - preflight-check-patch
+        - request-adr-waiver
+  action:
+    - key: list-blocked-prs
+      name: List blocked PRs
+      function: blocked-prs
+      actionVerb: GET
+      description: List pull requests SpecFirewall is blocking, with the issue key, commit, blocking ADR page IDs and age.
+      inputs:
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: How many blocked PRs to return, from 1 to 100. Defaults to 20.
+    - key: summarize-adr-compliance
+      name: Summarize ADR compliance
+      function: adr-compliance
+      actionVerb: GET
+      description: Summarize SpecFirewall verification runs over recent days, including the block rate, the most violated ADR and whether the waiver audit chain is valid.
+      inputs:
+        days:
+          title: Days
+          type: integer
+          required: false
+          description: How many days back to summarize, from 1 to 90. Defaults to 7.
+    - key: preflight-check-patch
+      name: Preflight check patch
+      function: preflight-check
+      actionVerb: GET
+      description: Check a unified diff for a Jira issue against the issue's governing ADRs before opening a pull request. Returns each violation with its file, line, rule and exact ADR quote.
+      inputs:
+        issue_key:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue the change implements, such as PAY-2.
+        unified_diff:
+          title: Unified diff
+          type: string
+          required: true
+          description: The change as a unified diff, such as the output of git diff.
+    - key: request-adr-waiver
+      name: Request ADR waiver
+      function: adr-waiver
+      actionVerb: CREATE
+      description: Ask the ADR owner to waive an ADR for a blocked verification run by commenting on the Jira issue. Does not approve the waiver; the owner approves it in the SpecFirewall issue panel.
+      inputs:
+        issue_key:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue of the blocked change, such as PAY-2.
+        run_id:
+          title: Run ID
+          type: string
+          required: true
+          description: The verification run ID returned by preflight-check-patch or shown on the pull request.
+        adr_page_id:
+          title: ADR page ID
+          type: string
+          required: true
+          description: The Confluence page ID of the ADR to waive.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: Why the change should be allowed despite the ADR.
   function:
     - key: confluence-adr
       handler: confluence/adr_trigger.onPageEvent
+    - key: blocked-prs
+      handler: agents/rovo_actions.listBlockedPrs
+    - key: adr-compliance
+      handler: agents/rovo_actions.summarizeAdrCompliance
+    - key: preflight-check
+      handler: mcp/check_waiver_tools.preflightCheckPatch
+    - key: adr-waiver
+      handler: mcp/check_waiver_tools.requestAdrWaiver
 remotes:
   - key: specfirewall-backend
     baseUrl: https://specfirewall.onrender.com
@@ -23,3 +127,5 @@ permissions:
     - read:confluence-content.summary
     - read:confluence-space.summary
     - read:page:confluence
+    - read:jira-work
+    - write:jira-work

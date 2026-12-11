@@ -6,9 +6,9 @@ The manifest uses the registered SpecFirewall app ID. Use a personal Forge envir
 
 - `src/backend/`: scheduled backend keepalive through Forge Remote
 - `src/twg/`: linked ADR and owner queries
-- `src/mcp/`: read-only contract tools and verification/waiver tools
+- `src/mcp/`: read-only contract tools
 - `src/bitbucket/`: cached merge check and pull-request comment trigger
-- `src/agents/`: Jira agent bridge and Rovo actions
+- `src/agents/`: Jira agent bridge
 - `src/frontend/`: Jira issue panel and global Control Tower
 
 ## Bitbucket verification

@@ -2,6 +2,9 @@
   "name": "specfirewall-forge-site-app",
   "version": "0.1.0",
   "private": true,
+  "scripts": {
+    "test": "node --test --experimental-test-module-mocks"
+  },
   "engines": {
     "node": ">=24"
   },
