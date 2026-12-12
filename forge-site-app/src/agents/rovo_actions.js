@@ -1,5 +1,6 @@
 /** Rovo agent actions for blocked PRs and ADR compliance summaries. */
 
+import { age } from "../age.js";
 import { callBackend } from "../backend.js";
 
 export async function listBlockedPrs(payload) {
@@ -26,11 +27,4 @@ export async function summarizeAdrCompliance(payload) {
     summary: `${summary.total_runs} verification runs in the last ${summary.days} days, ${Math.round(blockRate * 100)}% blocked.\n`
       + `Top ADR: ${topAdr}. Waiver chain valid: ${summary.chain_valid ? "yes" : "no"}.`,
   };
-}
-
-function age(createdAt) {
-  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 60000));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
-  return `${Math.floor(minutes / 1440)}d`;
 }

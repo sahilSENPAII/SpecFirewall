@@ -9,7 +9,7 @@ The manifest uses the registered SpecFirewall app ID. Use a personal Forge envir
 - `src/mcp/`: read-only contract tools
 - `src/bitbucket/`: cached merge check and pull-request comment trigger
 - `src/agents/`: Jira agent bridge
-- `src/frontend/`: Jira issue panel and global Control Tower
+- `src/frontend/`: Jira issue panel
 
 ## Bitbucket verification
 

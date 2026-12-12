@@ -18,6 +18,13 @@ modules:
         - avi:confluence:created:page
         - avi:confluence:updated:page
         - avi:confluence:added:label
+  jira:globalPage:
+    - key: control-tower
+      resource: control-tower
+      resolver:
+        function: control-tower-resolver
+      render: native
+      title: SpecFirewall Control Tower
   rovo:agent:
     - key: specfirewall-agent
       name: SpecFirewall
@@ -145,6 +152,11 @@ modules:
       handler: mcp/check_waiver_tools.preflightCheckPatch
     - key: adr-waiver
       handler: mcp/check_waiver_tools.requestAdrWaiver
+    - key: control-tower-resolver
+      handler: control_tower/resolver.handler
+resources:
+  - key: control-tower
+    path: src/control_tower/index.jsx
 remotes:
   - key: specfirewall-backend
     baseUrl: https://specfirewall.onrender.com
