@@ -1,0 +1,40 @@
+// Run with Node 24: node --experimental-test-module-mocks --test test/merge_check.test.mjs
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+import { route } from "@forge/api";
+
+const requestBitbucket = mock.fn();
+const invokeRemote = mock.fn();
+const kvs = new Map();
+mock.module("@forge/api", {
+  defaultExport: { asApp: () => ({ requestBitbucket }) },
+  namedExports: { route, invokeRemote },
+});
+mock.module("@forge/kvs", { namedExports: { kvs } });
+const { onCodePushed, onMerge } = await import("../src/bitbucket/merge_check.js");
+
+test("push and merge use the same full SHA and Forge accepts the diff route", async () => {
+  const event = { workspace: { uuid: "w" }, repository: { uuid: "r" }, pullrequest: { id: 2 } };
+  const source = "a".repeat(40);
+  const target = "b".repeat(40);
+  const ref = hash => ({ commit: { hash: hash.slice(0, 12) } });
+  const paths = [];
+  requestBitbucket.mock.mockImplementation(({ value }) => {
+    paths.push(value);
+    if (value.endsWith("/pullrequests/2")) {
+      return Response.json({ title: "PAY-2", source: ref(source), destination: ref(target) });
+    }
+    if (value.includes("/commit/")) return Response.json({ hash: value.endsWith("a") ? source : target });
+    return new Response("+docs");
+  });
+  const verdict = { run_id: "11111111-1111-4111-8111-111111111111", status: "PASS", violations: [] };
+  invokeRemote.mock.mockImplementation(() => Response.json(verdict));
+  invokeRemote.mock.mockImplementationOnce(() => new Response(null, { status: 404 }));
+  assert.match((await onMerge(event)).message, /verification pending/);
+  assert.equal((await onCodePushed(event)).success, true);
+  assert.ok(paths.includes(`/2.0/repositories/w/r/diff/${source}..${target}?topic=true`));
+  assert.equal((await onMerge(event)).success, true);
+  const [, push, merge] = invokeRemote.mock.calls.map(call => call.arguments[1]);
+  assert.equal(JSON.parse(push.body).commit_sha, source);
+  assert.equal(merge.path, `/verdict/${source}`);
+});

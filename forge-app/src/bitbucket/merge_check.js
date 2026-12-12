@@ -19,9 +19,8 @@ export async function onCodePushed(event) {
 
   let diff;
   try {
-    const revisions = `${pr.commit}..${pr.destination}`;
     const response = await api.asApp().requestBitbucket(
-      route`/2.0/repositories/${pr.workspace}/${pr.repository}/diff/${revisions}?topic=true`,
+      route`/2.0/repositories/${pr.workspace}/${pr.repository}/diff/${pr.commit}..${pr.destination}?topic=true`,
     );
     if (!response.ok) return block("SpecFirewall could not read the pull request diff.");
     diff = await response.text();
