@@ -25,6 +25,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
+| Anurag | 3–4 | ADR-001/004 in compiler_tier1.py and diff_imports.py, tests, rule documentation, and MCP read actions in forge-site-app/manifest.yml and src/mcp/read_tools.js. Preserve Sahil’s modules. |
 | Anurag | 3 | Tier 2 judge merged in 8ef66f7. Next up are ADR-001/004 import checks and a live judge smoke test. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
