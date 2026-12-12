@@ -2,32 +2,47 @@
 
 SpecFirewall turns architecture decisions into executable guardrails. Coding agents can check proposed changes over MCP before they are pushed, while Bitbucket can enforce the same rules before merge. Findings are designed to include a verbatim ADR citation and the relevant diff lines.
 
-This repository is the project skeleton. The verification engine, Forge modules, integrations, persistence, and evaluation fixtures are being built in phases; API payloads are an initial draft until the team freezes them.
+Start with the [judge walkthrough](JUDGE_SETUP.md) to try the PAY-2 demo. The [collaboration log](CONTEXT.md) tracks deployed versions and work in progress.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `forge-app/` | Atlassian Forge manifest and module entry-point stubs |
-| `backend/` | FastAPI service and verification-engine package layout |
+| `forge-app/` | Bitbucket workspace app for push verification, Required verdict checks and keepalive |
+| `forge-site-app/` | Jira and Confluence app for ADR events, Rovo and MCP actions |
+| `backend/` | FastAPI service, verification engine, PostgreSQL migrations and tests |
 | `shared/` | Cross-team API contract and risk-spike tracker |
 | `demo-repo/` | Synthetic checkout/payments fixture for end-to-end demos |
 
 ## Local setup
 
-Requirements: Python 3.11 or newer, Node.js 20 or newer, and (for Forge work) the Forge CLI.
+Use Python 3.12, Node.js 24 and the Forge CLI for Forge work. Run the following PowerShell commands from the repository root.
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python -m venv backend/.venv
 .\backend\.venv\Scripts\Activate.ps1
-python -m pip install -e .\backend
+python -m pip install -e ".\backend[dev]"
 uvicorn app.main:app --reload --app-dir backend
 ```
 
-The backend exposes `GET /health`. Product API routes are present as explicit `501 Not Implemented` stubs until their owners implement them. See [shared/api_contracts.md](shared/api_contracts.md) for the draft payload shapes.
+Check [local health](http://127.0.0.1:8000/health). This checks the process only. The backend reads environment variables from the process. Set them before startup for integration work. Keep credentials out of Git. Product routes require signed Forge calls. See the [API contracts](shared/api_contracts.md).
 
-For the Forge app, replace the placeholder app ID in `forge-app/manifest.yml` with the ID created by `forge create`, then configure the required Forge scopes and modules as each integration is implemented. The manifest is intentionally not deployable yet.
+Both manifests contain registered app IDs. Contributors should use their own Forge development environment. Run `npm ci` in each app directory before working on it.
+
+### Tests
+
+Use a fresh test database for `DATABASE_URL`. Some tests clear audit and verification tables. Never point the suite at shared or production data. With the variable unset, database tests are skipped.
+
+```powershell
+python -m pytest -q backend/tests
+Push-Location forge-site-app
+npm test
+Pop-Location
+Push-Location forge-app
+node --experimental-test-module-mocks --test test/merge_check.test.mjs
+Pop-Location
+```
 
 ## Engineering rules
 
