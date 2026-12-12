@@ -25,6 +25,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
+| Anurag | 3 | Implementing Tier 2 citation validation in backend/app/llm/judge.py and backend/tests/test_judge.py. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
 | Anurag | 2 | The Confluence ADR trigger is in `forge-site-app/` on `main`. Sahil registered the app in `rovo-spike` (`bf8faee`). Anurag deployed `2.0.0` in `anurag-dev` and installed it on Confluence and Jira. Render FIT access for the site app is configured: `FORGE_APP_IDS` lists both apps, `FORGE_INSTALLATION_IDS` the site installations, and `FORGE_ROUTE_SCOPES` limits the site app to `/compile-adr`, `/verify-diff`, `/runs`, `/compliance/summary` and `/contract/{issue_key}/latest` (widened 2026-12-12). The PAYARCH smoke test passed with stored versions 1 and 2. |
