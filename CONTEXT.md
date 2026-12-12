@@ -43,6 +43,11 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## Log
 
+### 2026-12-13 · Anurag · Jira contract agent and issue panel
+
+- c6a1338 adds the A2A contract agent and Jira issue panel with server-side waiver authorization. The agent uses user-scoped REST links and returns one final SSE message. TWG owner resolution is pending. 130 backend and 23 site tests passed. Forge lint showed two deployment approvals.
+- Live verification needs the Jira hostname and site scopes for the A2A, verdict and waiver routes on Render. Sahil reported ADR-003 compiled on shared Neon. The Forge CDN DNS query from Anurag’s session was refused. Anurag owns live verification and Sahil is starting the TWG client.
+
 ### 2026-12-13 · Anurag · Site upgrade
 
 - Installed forge-site-app dependencies at de12b7f. All 23 Node 24 tests passed. Forge deployed 3.0.0 to anurag-dev. Jira and Confluence upgrades on one-atlas-zhii show up-to-date with unchanged IDs.
