@@ -26,7 +26,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
-| Anurag | 1, 5 | Forge lint passed and the `anurag-dev` Bitbucket install is allowed on Render. The manifest key correction is on `main` in `4a5ba33`. The sandbox is accessible. The real check blocks disposable PR #2 before verdict lookup because Bitbucket returns abbreviated commit hashes. |
+| Anurag | 1, 5 | Full-hash fix 4c8866f on Anurag deployed to anurag-dev 2.1.0. Bitbucket IP allowlisting blocks live verification. |
 | Anurag | 2 | The Confluence ADR trigger is in `forge-site-app/` on `main`. Sahil registered the app in `rovo-spike` (`bf8faee`). Anurag deployed `2.0.0` in `anurag-dev` and installed it on Confluence and Jira. Render FIT access for the site app is configured: `FORGE_APP_IDS` lists both apps, `FORGE_INSTALLATION_IDS` both site installations, and `FORGE_ROUTE_SCOPES` limits the site app to `/compile-adr`. The PAYARCH smoke test passed with stored versions 1 and 2. |
 | Sahil | 1–4 | The Tier 2 compiler and `POST /compile-adr` are in `a907712`, with the version guard and per-app route scopes in `00d0df8`. The diff parser and Tier 1 call, SQL and schema checks are in `9307d07`, the contract builder and `POST /contract` in `45a4169`, and the contract, runs and compliance read endpoints with migration `004` in `69f4360` (`backend/app/api/routes.py`, `backend/app/schemas.py`, `backend/migrations/004_run_filters.sql`, tests and the contract). Render is live on `5b1aaa0`, and Gate 1 passed from the `sahil-dev` Bitbucket installation on 2026-12-11. The temporary probe in `forge-app/src/backend/keepalive.js` was never committed, is reverted, and `sahil-dev` is redeployed without it. The Phase 4 Rovo agent actions and MCP tools 3–4 are in `forge-site-app` in `20906bc` (`manifest.yml`, `src/backend.js`, `src/agents/rovo_actions.js`, `src/mcp/check_waiver_tools.js`, `test/actions.test.js`); `forge lint` and the 11 `node:test` tests pass, and nothing is deployed. |
 
@@ -35,11 +35,16 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1, 5 | Deploy the locally verified full-hash fix to Anurag's Bitbucket development environment and rerun both checks on sandbox PR #2 before enabling enforcement on `demo-repo`. The issue panel still needs `POST /waiver` wiring. |
+| Anurag | 1, 5 | After access returns, verify both sandbox checks use anurag-dev, then test missing verdict and PASS on disposable PR #2 before enabling enforcement on demo-repo. The issue panel still needs POST /waiver wiring. |
 | Sahil | 4 | Create a `sahil-dev` environment for the site app, deploy it, install it on Jira on `one-atlas-zhii` and add that installation to Render's `FORGE_INSTALLATION_IDS`. Once the site app's `FORGE_ROUTE_SCOPES` is widened, enable "Expose tools to MCP-compatible apps" for the installation and check the agent actions in Rovo chat and the MCP tools from Claude Code on `PAY-2`. Site modules belong in `forge-site-app`; `forge-app` contains Bitbucket merge checks and keepalive. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-12 · Anurag · Phase 5
+
+- forge-app/src/bitbucket/merge_check.js resolves abbreviated hashes for push and merge. Node syntax, mocked pending/PASS, mismatched prefix, full hash fast path and Forge lint passed. Deployed 4c8866f to anurag-dev only.
+- Browser blocked and git ls-remote returned 403. Sahil to check workspace allowlisting and continue signed site checks. Anurag to retry PR #2 once accessible.
 
 ### 2026-12-12 IST · Anurag · Render access for site app actions
 
