@@ -25,7 +25,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 3 | Implementing Tier 2 citation validation in backend/app/llm/judge.py and backend/tests/test_judge.py. |
+| Anurag | 3 | Tier 2 judge merged in 8ef66f7. Next up are ADR-001/004 import checks and a live judge smoke test. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
 | Anurag | 2 | The Confluence ADR trigger is in `forge-site-app/` on `main`. Sahil registered the app in `rovo-spike` (`bf8faee`). Anurag deployed `2.0.0` in `anurag-dev` and installed it on Confluence and Jira. Render FIT access for the site app is configured: `FORGE_APP_IDS` lists both apps, `FORGE_INSTALLATION_IDS` the site installations, and `FORGE_ROUTE_SCOPES` limits the site app to `/compile-adr`, `/verify-diff`, `/runs`, `/compliance/summary` and `/contract/{issue_key}/latest` (widened 2026-12-12). The PAYARCH smoke test passed with stored versions 1 and 2. |
@@ -41,6 +41,12 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-13 · Anurag · Phase 3
+
+- 8ef66f7 implements backend/app/llm/judge.py and backend/tests/test_judge.py. Only exact stored quotes with matching added file lines count. Invalid citations go to review. Unknown rule IDs have no page to waive and need a rerun.
+- python -m pytest -q passed all 106 tests on temporary PostgreSQL 17 with mocked providers. Neon test DNS failed. Live model verification is pending.
+- Anurag takes import checks next. Sahil can exercise the judge through the simulator after deployment and continue TWG client and Query 2.
 
 ### 2026-12-12 · Anurag · Phase 5
 
