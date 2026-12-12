@@ -66,7 +66,10 @@ A Tier 1 rule in `compiled_rules_json` or `governing_rules_json` has the governi
 
 A name in `functions` matches a function, method or arrow-function variable of that name. A name in `call`, `before` or `calls` matches a call whose callee is that name or ends with `.` and that name, so `db.execute` matches `self.db.execute(...)`. Python is parsed with `ast` and TypeScript with tree-sitter; unchanged context at a hunk's edges is dropped until the code parses, and a hunk that still does not parse is skipped.
 
-Each finding has `rule_id`, `adr_page_id`, `severity` and `quote` from the rule, `file`, `line` (the new-file line of the function definition, the call or the migration line) and a one-sentence `message`.
+- `forbidden_import` uses `module` and optional `language` (python or typescript) and `except_prefix` (an allowed directory ending in /). ADR-001 covers payments.ledger in checkout. ADR-004 exempts the gateway directory for stripe.
+- `banned_package` uses `module` and `language`. ADR-004 checks Python requests and TypeScript axios imports and added declarations in requirements*.txt and visible package.json dependency sections. Both kinds use `paths` and include submodules.
+
+Each finding has `rule_id`, `adr_page_id`, `severity` and `quote` from the rule, `file`, `line` (the new-file line of the definition, call, import, dependency or migration) and a one-sentence `message`.
 
 ## `GET /verdict/{commit_sha}`
 

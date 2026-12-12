@@ -53,6 +53,15 @@ def compile_tier1(adr_text: str) -> list[dict[str, Any]]:
 
 
 def _extract_rule(sentence: str, paths: list[str]) -> dict[str, Any] | None:
+    if match := re.fullmatch(r"Checkout code must not import the ([\w.]+) module", sentence):
+        return {"kind": "forbidden_import", "module": match[1], "language": "python"}
+    if match := re.fullmatch(
+        r"(Python|TypeScript) services must use .+ and must not add the ([\w-]+) package", sentence
+    ):
+        return {"kind": "banned_package", "module": match[2], "language": match[1].lower()}
+    if match := re.fullmatch(r"Only files under ([\w./-]+/) may import the ([\w-]+) package", sentence):
+        return {"kind": "forbidden_import", "module": match[2], "except_prefix": match[1]}
+
     required = _REQUIRED_CALL.match(sentence)
     if required:
         remaining = sentence[required.end():]
