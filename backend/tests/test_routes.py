@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 from types import SimpleNamespace
 import asyncio
 import difflib
@@ -113,12 +114,36 @@ def test_invalid_forge_token_returns_401(authorization):
         client.post("/verify-diff", json={}, headers=headers),
         client.post("/compile-adr", json={}, headers=headers),
         client.post("/contract", json={}, headers=headers),
+        client.post("/a2a/json-rpc", json={}, headers=headers),
         client.get("/contract/PAY-2/latest", headers=headers),
         client.get("/runs", headers=headers),
         client.get("/compliance/summary", headers=headers),
     )
     for response in responses:
         assert (response.status_code, response.json()) == (401, {"detail": "invalid forge invocation token"})
+
+
+def test_a2a_signed_stream_returns_final_message(monkeypatch):
+    from app.a2a import sse_server
+
+    async def build(params, token, conn):
+        assert params["message"]["parts"][0]["data"]["issue"]["fields"]["key"] == "PAY-2"
+        assert token == "test-user-token"
+        return "# PAY-2 contract"
+
+    monkeypatch.setattr(sse_server, "contract_for_issue", build)
+    monkeypatch.setitem(app.dependency_overrides, routes.get_conn, lambda: object())
+    response = client.post(
+        "/a2a/json-rpc",
+        headers={**AUTH, "x-forge-oauth-user": "test-user-token"},
+        json={"jsonrpc": "2.0", "id": "demo", "method": "SendStreamingMessage",
+              "params": {"message": {"parts": [{"data": {"issue": {"fields": {"key": "PAY-2"}}}}]}}},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    [event] = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert event["id"] == "demo"
+    assert event["result"]["message"]["parts"] == [{"text": "# PAY-2 contract"}]
 
 
 @pytest.mark.parametrize(
