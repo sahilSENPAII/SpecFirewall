@@ -16,6 +16,12 @@ modules:
       description: Compute and save a verdict for the pull request source commit.
       triggers:
         - on-code-pushed
+  trigger:
+    - key: specfirewall-pr-comment
+      function: bitbucket-pr-comment
+      events:
+        - avi:bitbucket:created:pullrequest
+        - avi:bitbucket:updated:pullrequest
   scheduledTrigger:
     - key: backend-keepalive
       function: keepalive
@@ -32,6 +38,8 @@ modules:
       handler: bitbucket/merge_check.onCodePushed
     - key: bitbucket-audit
       handler: bitbucket/break_glass.auditConfiguration
+    - key: bitbucket-pr-comment
+      handler: bitbucket/pr_comment_trigger.postVerificationComment
 remotes:
   - key: specfirewall-backend
     baseUrl: https://specfirewall.onrender.com
