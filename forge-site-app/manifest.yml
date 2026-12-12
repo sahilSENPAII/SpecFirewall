@@ -199,5 +199,8 @@ permissions:
     - read:confluence-content.summary
     - read:confluence-space.summary
     - read:page:confluence
+    - read:graph:page:confluence
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
     - read:jira-work
     - write:jira-work

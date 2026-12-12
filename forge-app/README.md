@@ -5,7 +5,7 @@ The manifest uses the registered SpecFirewall app ID. Use a personal Forge envir
 ## Source map
 
 - `src/backend/`: scheduled backend keepalive through Forge Remote
-- `src/twg/`: linked ADR and owner queries
+- `src/twg/`: linked ADR query stub; the Teamwork Graph client and owner query are in `forge-site-app/src/twg/`
 - `src/mcp/`: read-only contract tools
 - `src/bitbucket/`: cached merge check and pull-request comment trigger
 - `src/agents/`: Jira agent bridge
