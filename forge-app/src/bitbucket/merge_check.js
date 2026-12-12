@@ -103,10 +103,15 @@ async function readPullRequest(event) {
     );
     if (!response.ok) return null;
     const pr = await response.json();
-    const commit = pr?.source?.commit?.hash;
-    const destination = pr?.destination?.commit?.hash;
-    if (typeof commit !== "string" || typeof destination !== "string"
-      || !commitPattern.test(commit) || !commitPattern.test(destination)) return null;
+    const sourceRepository = pr?.source?.repository;
+    const [sourceWorkspace, sourceSlug] = sourceRepository?.uuid && sourceRepository.uuid !== repository
+      ? (sourceRepository.full_name ?? "").split("/")
+      : [workspace, repository];
+    const [commit, destination] = await Promise.all([
+      resolveCommit(pr?.source?.commit?.hash, sourceWorkspace, sourceSlug),
+      resolveCommit(pr?.destination?.commit?.hash, workspace, repository),
+    ]);
+    if (!commit || !destination) return null;
 
     const text = `${pr.title ?? ""} ${pr.source.branch?.name ?? ""}`.toUpperCase();
     const keys = new Set(text.match(/\b[A-Z][A-Z0-9]+-[1-9]\d*\b/g));
@@ -114,6 +119,21 @@ async function readPullRequest(event) {
   } catch {
     return null;
   }
+}
+
+async function resolveCommit(hash, workspace, repository) {
+  if (typeof hash !== "string" || !/^[a-f\d]{7,64}$/i.test(hash)) return null;
+  const prefix = hash.toLowerCase();
+  if (commitPattern.test(prefix)) return prefix;
+  if (!workspace || !repository) return null;
+
+  const response = await api.asApp().requestBitbucket(
+    route`/2.0/repositories/${workspace}/${repository}/commit/${prefix}`,
+  );
+  if (!response.ok) return null;
+  const commit = await response.json();
+  const fullHash = typeof commit?.hash === "string" ? commit.hash.toLowerCase() : "";
+  return commitPattern.test(fullHash) && fullHash.startsWith(prefix) ? fullHash : null;
 }
 
 async function readVerdict(response) {
