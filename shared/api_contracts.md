@@ -132,7 +132,9 @@ The Required merge check calls `GET /verdict/{commit_sha}` and acts on the resul
 
 ## `POST /a2a/rpc`
 
-A2A 1.0 JSON-RPC `message/stream` request. The response streams progress events and ends with the generated contract. Exact JSON-RPC envelopes and event schemas remain to be specified.
+The Forge-authenticated `POST /a2a/json-rpc` endpoint accepts A2A 1.0 `SendStreamingMessage` and `SendMessage` for Jira work-item invocations. Configure `A2A_JIRA_SITE` with the Jira hostname and allow the endpoint in the site app's route scopes. The agent reads Jira and Confluence with the Forge user token and saves the contract before returning its markdown as an agent message. Streaming uses a single terminal message. Owner resolution awaits the shared Teamwork Graph client.
+
+The Jira issue panel reads `/contract/{issue_key}/latest` and `/runs`. Waiver approval also requires site-app access to `/verdict/{commit_sha}` and `/waiver`. The resolver verifies issue access, the current verdict and the approver's live ADR ownership or Jira administrator permission before submitting an approval.
 
 ## Changes
 

@@ -6,7 +6,7 @@ import hashlib
 from typing import Any, get_args
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -277,3 +277,9 @@ def compliance_summary(
         waiver_count=waiver_count,
         chain_valid=verify_chain(conn)[0],
     )
+
+@router.post("/a2a/json-rpc", tags=["agents"])
+async def agent_rpc(request: Request, conn: psycopg.Connection = Depends(get_conn, scope="request")):
+    from app.a2a.sse_server import handle
+
+    return await handle(request, conn)

@@ -11,6 +11,33 @@ app:
       - compliance
       - preflight
 modules:
+  rovo:agentConnector:
+    - key: specfirewall-contract-agent
+      name: SpecFirewall Contract Agent
+      description: Builds a preflight contract from ADRs linked to a Jira issue.
+      productContexts: [jira]
+      protocols:
+        agent2Agent:
+          version: '1.0'
+          jsonRpcTransport:
+            endpoint: specfirewall-a2a
+            streaming: true
+  endpoint:
+    - key: specfirewall-a2a
+      remote: specfirewall-backend
+      auth:
+        appUserToken:
+          enabled: true
+      route:
+        path: /a2a/json-rpc
+  jira:issuePanel:
+    - key: specfirewall-issue-panel
+      title: SpecFirewall
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: issue-panel
+      render: native
+      resolver:
+        function: issue-panel-resolver
   trigger:
     - key: confluence-adr-events
       function: confluence-adr
@@ -138,6 +165,8 @@ modules:
           required: true
           description: Why the change should be allowed despite the ADR.
   function:
+    - key: issue-panel-resolver
+      handler: issue_panel/resolver.handler
     - key: governing-adrs
       handler: mcp/read_tools.getGoverningAdrs
     - key: preflight-contract
@@ -155,6 +184,8 @@ modules:
     - key: control-tower-resolver
       handler: control_tower/resolver.handler
 resources:
+  - key: issue-panel
+    path: src/issue_panel/index.jsx
   - key: control-tower
     path: src/control_tower/index.jsx
 remotes:
@@ -164,6 +195,7 @@ remotes:
       - compute
 permissions:
   scopes:
+    - read:app-user-token
     - read:confluence-content.summary
     - read:confluence-space.summary
     - read:page:confluence
