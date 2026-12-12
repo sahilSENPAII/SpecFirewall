@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { beforeEach, mock, test } from "node:test";
+
+const invokeRemote = mock.fn();
+const requestJira = mock.fn();
+const requestConfluence = mock.fn();
+mock.module("@forge/api", {
+  defaultExport: { asUser: () => ({ requestJira, requestConfluence }) },
+  namedExports: { invokeRemote, route: String.raw },
+});
+const { getGoverningAdrs, getPreflightContract } = await import("../src/mcp/read_tools.js");
+const site = "https://demo.atlassian.net";
+const input = { issue_key: " pay-2 " };
+const issue = { self: site + "/rest/api/3/issue/123", key: "PAY-2", fields: { parent: { key: "PAY-1" } } };
+const contract = { issue_key: "PAY-2", contract_id: "abc", created_at: "today", contract_markdown: "# PAY-2\n- [ ] Check" };
+const link = url => ({ object: { url } });
+
+beforeEach(() => {
+  for (const fn of [invokeRemote, requestJira, requestConfluence]) fn.mock.resetCalls();
+  requestJira.mock.mockImplementation(() => Response.json(issue));
+  invokeRemote.mock.mockImplementation(() => Response.json(contract));
+});
+
+test("reject invalid keys without making requests", async () => {
+  for (const fn of [getGoverningAdrs, getPreflightContract]) {
+    assert.match(await fn({ issue_key: "../runs" }), /Provide a Jira issue key/);
+  }
+  assert.equal(requestJira.mock.callCount(), 0);
+  assert.equal(invokeRemote.mock.callCount(), 0);
+});
+
+test("issue and parent links are deduplicated and filtered by origin, label and visibility", async () => {
+  requestJira.mock.mockImplementation(path => {
+    if (path.endsWith("PAY-2/remotelink")) return Response.json([
+      link(site + "/wiki/spaces/PAYARCH/pages/1/ADR"), link("https://other.invalid/wiki/pages/999"),
+    ]);
+    if (path.endsWith("PAY-1/remotelink")) return Response.json([1, 2, 3, 4].map(id =>
+      link(site + "/wiki/pages/viewpage.action?pageId=" + id)));
+    return Response.json(issue);
+  });
+  requestConfluence.mock.mockImplementation(path => {
+    const id = path.split("/")[5];
+    if (id === "4") return new Response(null, { status: 403 });
+    if (path.includes("/labels")) return Response.json({ results: [{ name: id === "3" ? "draft" : "adr" }] });
+    return Response.json({ status: "current", id, title: "ADR-" + id, version: { number: 7 } });
+  });
+  const result = await getGoverningAdrs(input);
+  assert.match(result, /PAY-2 and parent PAY-1/);
+  assert.deepEqual(result.match(/ADR-\d+/g), ["ADR-1", "ADR-2"]);
+  assert.match(result, /version 7/);
+  assert.equal(requestConfluence.mock.callCount(), 7);
+});
+
+test("no visible links yields an explicit empty result", async () => {
+  requestJira.mock.mockImplementation(path => Response.json(path.endsWith("remotelink") ? [] : issue));
+  assert.match(await getGoverningAdrs(input), /No accessible/);
+});
+
+test("denied issue access prevents contract lookup", async () => {
+  requestJira.mock.mockImplementation(() => new Response(null, { status: 403 }));
+  assert.match(await getPreflightContract(input), /access/);
+  assert.equal(invokeRemote.mock.callCount(), 0);
+});
+
+test("contract lookup preserves the checklist and uses a signed read", async () => {
+  assert.ok((await getPreflightContract(input)).endsWith(contract.contract_markdown));
+  assert.deepEqual(invokeRemote.mock.calls[0].arguments, [
+    "specfirewall-backend", { path: "/contract/PAY-2/latest", method: "GET" },
+  ]);
+});
+
+test("do not return another issue's contract", async () => {
+  invokeRemote.mock.mockImplementation(() => Response.json({ ...contract, issue_key: "PAY-3" }));
+  assert.match(await getPreflightContract(input), /mismatched/);
+});
+
+test("missing contract and unavailable backend are distinct", async () => {
+  for (const status of [404, 503]) {
+    invokeRemote.mock.mockImplementation(() => new Response(null, { status }));
+    assert.match(await getPreflightContract(input), status === 404 ? /No saved contract/ : /503/);
+  }
+});

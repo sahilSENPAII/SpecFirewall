@@ -39,9 +39,33 @@ modules:
     - key: specfirewall-mcp
       name: SpecFirewall
       tools:
+        - get-governing-adrs
+        - get-preflight-contract
         - preflight-check-patch
         - request-adr-waiver
   action:
+    - key: get-governing-adrs
+      name: Get governing ADRs
+      function: governing-adrs
+      actionVerb: GET
+      description: List accessible ADR pages linked to a Jira issue and its parent, including Confluence URLs and versions.
+      inputs:
+        issue_key:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The issue to inspect, such as PAY-2.
+    - key: get-preflight-contract
+      name: Get preflight contract
+      function: preflight-contract
+      actionVerb: GET
+      description: Read the latest saved preflight contract and checklist for a Jira issue without creating a new contract.
+      inputs:
+        issue_key:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The issue to inspect, such as PAY-2.
     - key: list-blocked-prs
       name: List blocked PRs
       function: blocked-prs
@@ -107,6 +131,10 @@ modules:
           required: true
           description: Why the change should be allowed despite the ADR.
   function:
+    - key: governing-adrs
+      handler: mcp/read_tools.getGoverningAdrs
+    - key: preflight-contract
+      handler: mcp/read_tools.getPreflightContract
     - key: confluence-adr
       handler: confluence/adr_trigger.onPageEvent
     - key: blocked-prs

@@ -55,11 +55,11 @@ export async function onPageEvent(event) {
   }
 }
 
-async function hasAdrLabel(pageId) {
+export async function hasAdrLabel(pageId, client = api.asApp()) {
   const cursors = new Set();
   let cursor = "";
   do {
-    const response = await api.asApp().requestConfluence(
+    const response = await client.requestConfluence(
       cursor ? route`/wiki/api/v2/pages/${pageId}/labels?cursor=${cursor}` : route`/wiki/api/v2/pages/${pageId}/labels`,
     );
     const labels = await readConfluence(response, "label lookup");
