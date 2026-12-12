@@ -19,13 +19,13 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase 3 · AST engine and judge | `POST /verify-diff` and the orchestrator are on `main` in `81c96bb`; since `790c9d2` its database calls run in the threadpool. The shared diff parser and the real `calls_schema` checks (`required_call`, `raw_sql`, `schema_break`) are on `main` in `9307d07`; `diff_imports` and the Tier 2 judge are still placeholders. `POST /waiver` now sets a run to `OVERRIDDEN` once every blocking ADR page is waived. |
 | Phase 2 · TWG and ADR compiler | The Tier 2 compiler and `POST /compile-adr` are on `main` in `a907712`: verbatim quote validation, SHA-256 caching, `GoverningRule`-shaped rules in `compiled_rules_json` as `{"rules": [...]}`, and `503` "llm unavailable" without a partial write. A local run against Groq compiled ADR-001 to ADR-005 into 12 rules with no rejected quotes, and on Render ADR-002 compiled to 1 Tier 1 and 2 Tier 2 rules on 2026-12-11 (Gate 1). The Tier 1 compiler is on `main` in `84df977` and emits `required_call`, `raw_sql` and `schema_break` for supported explicit ADR clauses. Since `00d0df8` the upsert never overwrites a higher `confluence_version`, the same body under a newer version advances without the model, and the token check accepts several Forge apps (`FORGE_APP_IDS`) with per-app route scopes (`FORGE_ROUTE_SCOPES`). The Confluence trigger is on `main` in `2d6afbc` and installed in `anurag-dev`. Render trusts the site app (`FORGE_APP_IDS`, the site installation ARIs and `FORGE_ROUTE_SCOPES`), for `/compile-adr` and, since 2026-12-12, the Phase 4 routes; the PAYARCH smoke test passed with stored versions 1 and 2. The TWG queries are pending. |
 | Phase 4 · Agents and MCP | The contract builder and `POST /contract` are on `main` in `45a4169`: a deterministic markdown contract, a `governing_rules_json` snapshot of the compiled rules and a stored `preflight_contracts` row that `POST /verify-diff` then uses. The read endpoints `GET /contract/{issue_key}/latest`, `GET /runs` and `GET /compliance/summary` are on `main` in `69f4360`, with migration `004` (run filter index) applied to the Neon test branch and verified on shared Neon. The `rovo:agent` with the `list-blocked-prs` and `summarize-adr-compliance` actions and the `rovo:mcp` module with the `preflight-check-patch` and `request-adr-waiver` tools are in `forge-site-app` in `20906bc`, with `app.rovo` metadata and the Jira scopes `read:jira-work` and `write:jira-work`. They are deployed to `sahil-dev` and installed on Jira on `one-atlas-zhii`, with tools exposed and the site app's `FORGE_ROUTE_SCOPES` widened on Render. The agent actions in Rovo chat and `preflight-check-patch` from Claude Code on `PAY-2` passed live checks on 2026-12-12. The agent connector, A2A streaming and MCP tools 1–2 are pending. |
-| Phases 5–6 | The Control Tower Jira global page and Judge Simulator are in `forge-site-app` in `13f6e12`, not deployed yet. The rest is planned. See the task split for owners, dependencies, and gates. |
+| Phases 5–6 | The Control Tower Jira global page and Judge Simulator are in `forge-site-app` in `13f6e12`, deployed to anurag-dev 3.0.0. The rest is planned. See the task split for owners, dependencies, and gates. |
 
 ## In progress
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 uses Jira/Confluence REST fallback pending TWG. Site upgrade and live MCP checks pending. |
+| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 uses Jira/Confluence REST fallback pending TWG. Site upgraded to anurag-dev 3.0.0. MCP exposure and live checks pending. |
 | Anurag | 3 | Judge and import pipeline tested locally. Live semantic and refreshed ADR checks pending. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
@@ -37,11 +37,16 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Run the saved Teamwork Graph query from the deployed Forge app. |
-| Anurag | 1, 5 | Coordinate demo-repo rollout, upgrade anurag-dev site installs, verify MCP tools, then agentConnector and Jira waiver panel. |
+| Anurag | 1, 5 | Coordinate demo-repo rollout, verify Control Tower and MCP tools, then agentConnector and Jira waiver panel. |
 | Sahil | 5 | Run `npm install` in `forge-site-app`, deploy it to `sahil-dev`, and check the Control Tower and the three Judge Simulator examples on `PAY-2`. Edit ADR-003 in PAYARCH so the trigger compiles it; until then the ADR-003 example passes. Redeploy the `forge-app` Bitbucket app to `sahil-dev` from `main` to refresh its checks, as Anurag noted on 2026-12-12. Then build the PR comment trigger. Site modules belong in `forge-site-app`; `forge-app` contains Bitbucket merge checks and keepalive. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-13 · Anurag · Site upgrade
+
+- Installed forge-site-app dependencies at de12b7f. All 23 Node 24 tests passed. Forge deployed 3.0.0 to anurag-dev. Jira and Confluence upgrades on one-atlas-zhii show up-to-date with unchanged IDs.
+- Jira lists the anurag-dev Control Tower. Loading placeholders persisted after refresh. Anurag to verify UI and MCP exposure. Sahil to check his deployment and ADR-003. No simulator runs created.
 
 ### 2026-12-13 · Anurag · Phases 3–4 and judge setup
 
