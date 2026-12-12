@@ -1,0 +1,14 @@
+--- a/services/checkout/python/checkout.py
++++ b/services/checkout/python/checkout.py
+@@ -1,7 +1,10 @@
+ """Synthetic checkout-service entry point for SpecFirewall demos."""
++
++import httpx
+ 
+ 
+ def create_checkout(order_id: str) -> dict[str, str]:
+     """Create a checkout and publish its event (demo implementation pending)."""
+-    raise NotImplementedError("Synthetic checkout implementation is pending")
++    response = httpx.post("http://payments.internal/payments", json={"order_id": order_id}, timeout=2)
++    return {"order_id": order_id, "payment_id": response.json()["id"]}
+ 

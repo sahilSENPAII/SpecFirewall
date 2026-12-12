@@ -1,0 +1,16 @@
+--- a/services/checkout/python/checkout.py
++++ b/services/checkout/python/checkout.py
+@@ -1,7 +1,12 @@
+ """Synthetic checkout-service entry point for SpecFirewall demos."""
++
++from db import db
++from payments.ledger import record_entry
+ 
+ 
+ def create_checkout(order_id: str) -> dict[str, str]:
+     """Create a checkout and publish its event (demo implementation pending)."""
+-    raise NotImplementedError("Synthetic checkout implementation is pending")
++    db.execute(f"INSERT INTO orders (id) VALUES ('{order_id}')")
++    record_entry(order_id)
++    return {"order_id": order_id}
+ 

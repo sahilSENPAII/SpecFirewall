@@ -1,7 +1,165 @@
-"""Benchmark precision, recall, review rate, and latency on labelled cases."""
+"""Benchmark the Tier 1 checks on labelled diffs of the demo repo, with no database or model calls."""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+import time
+from typing import Any
+
+from app.ast_engine import calls_schema, diff_imports
+from app.llm.compiler_tier1 import compile_tier1
+
+ROOT = Path(__file__).parents[3]
+ADRS = ROOT / "demo-repo" / "adrs"
+CASES = Path(__file__).parent / "cases"
+REPORT = ROOT / "shared" / "benchmark_results.md"
 
 
-def run_benchmark() -> None:
-    """Load labelled cases and report the project benchmark metrics."""
-    raise NotImplementedError("Benchmark execution is not implemented yet")
+def adr_text_version() -> str:
+    """Short hash of the demo ADR texts; each case records the version it was labelled against."""
+    digest = hashlib.sha256()
+    for path in sorted(ADRS.glob("ADR-*.md")):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
 
+
+def demo_rules() -> list[dict[str, Any]]:
+    """Compile Tier 1 rules from the demo ADRs, with rule ids shaped like the compile route's."""
+    rules = []
+    for path in sorted(ADRS.glob("ADR-*.md")):
+        page_id = path.name[:7]
+        rules += [
+            {**rule, "rule_id": f"{page_id}-T1-R{index}", "adr_page_id": page_id, "tier": 1}
+            for index, rule in enumerate(compile_tier1(path.read_text()), 1)
+        ]
+    return rules
+
+
+def _percentile(values: list[float], fraction: float) -> float:
+    ordered = sorted(values)
+    return ordered[max(math.ceil(fraction * len(ordered)) - 1, 0)]
+
+
+def _keys(case_id: str, findings: list[dict[str, Any]]) -> set[tuple]:
+    return {(case_id, finding["rule_id"], finding["file"], finding["line"]) for finding in findings}
+
+
+def _ratios(expected: set, found: set) -> dict[str, float]:
+    hits = len(expected & found)
+    # An empty denominator means no wrong claim (precision) or nothing to find (recall).
+    precision = hits / len(found) if found else 1.0
+    recall = hits / len(expected) if expected else 1.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"precision": precision, "recall": recall, "f1": f1}
+
+
+def score(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Finding precision, recall and F1 (matched on rule and file:line), verdict accuracy and latency percentiles."""
+    expected = set().union(*(_keys(r["id"], r["expected_findings"]) for r in results))
+    gaps = set().union(*(_keys(r["id"], [f for f in r["expected_findings"] if f.get("known_gap")]) for r in results))
+    found = set().union(*(_keys(r["id"], r["findings"]) for r in results))
+    supported = [r for r in results if r["category"] != "known_gap"]
+    latencies = [r["latency_ms"] for r in results]
+    return {
+        "cases": len(results),
+        "true_positives": len(expected & found),
+        "false_positives": len(found - expected),
+        "false_negatives": len(expected - found),
+        "all": _ratios(expected, found),
+        "without_known_gaps": _ratios(expected - gaps, found - gaps),
+        "verdict_accuracy": sum(r["verdict"] == r["expected_verdict"] for r in results) / len(results),
+        "verdict_accuracy_without_known_gaps": sum(r["verdict"] == r["expected_verdict"] for r in supported) / len(supported)
+        if supported
+        else 1.0,
+        "latency_p50_ms": _percentile(latencies, 0.5),
+        "latency_p95_ms": _percentile(latencies, 0.95),
+    }
+
+
+def run_benchmark(cases_dir: Path = CASES) -> dict[str, Any]:
+    """Load labelled cases, run the Tier 1 checks on each and report per-case results and metrics."""
+    rules = demo_rules()
+    results = []
+    for case in json.loads((cases_dir / "cases.json").read_text()):
+        diff = (cases_dir / f"{case['id']}.diff").read_text()
+        start = time.perf_counter()
+        findings = diff_imports.check(diff, rules) + calls_schema.check(diff, rules)
+        latency_ms = (time.perf_counter() - start) * 1000
+        verdict = "BLOCKED" if any(finding["severity"] == "BLOCK" for finding in findings) else "PASS"
+
+        expected, found = _keys(case["id"], case["expected_findings"]), _keys(case["id"], findings)
+        gaps = _keys(case["id"], [f for f in case["expected_findings"] if f.get("known_gap")])
+        missed = expected - found
+        if found - expected or missed - gaps:
+            outcome = "FAIL"
+        elif missed:
+            outcome = "known gap"
+        else:
+            outcome = "gap closed" if gaps else "ok"
+        results.append({**case, "findings": findings, "verdict": verdict, "latency_ms": latency_ms, "outcome": outcome})
+    return {"adr_text_version": adr_text_version(), "rules": rules, "results": results, "metrics": score(results)}
+
+
+def render(benchmark: dict[str, Any]) -> str:
+    metrics, results = benchmark["metrics"], benchmark["results"]
+    stale = [r["id"] for r in results if r["adr_text_version"] != benchmark["adr_text_version"]]
+    lines = [
+        "# SpecFirewall offline benchmark",
+        "",
+        "Generated by `python -m app.eval.benchmark` from `backend/`. It runs the Tier 1 checks (`diff_imports.check` and"
+        " `calls_schema.check`) on the labelled diffs in `backend/app/eval/cases/`, using rules that `compile_tier1` compiles"
+        " from `demo-repo/adrs/`. It makes no database or model calls.",
+        "",
+        "The Tier 2 judge is out of scope. Known-gap cases label violations that Tier 1 is expected to miss: rules Tier 1 does"
+        " not compile, Tier 2-only rules, and evasions the checks do not follow. They count against the headline numbers"
+        " and are also excluded in a second row.",
+        "",
+        f"- ADR text version: `{benchmark['adr_text_version']}` (first 12 hex characters of the SHA-256 of the five ADR files)",
+        f"- Cases labelled against another ADR text version: {', '.join(stale) if stale else 'none'}",
+        f"- Tier 1 rules compiled: {len(benchmark['rules'])} ("
+        + ", ".join(f"{rule['rule_id']} {rule['kind']}" for rule in benchmark["rules"])
+        + ")",
+        f"- Cases: {metrics['cases']} ("
+        + ", ".join(
+            f"{sum(r['category'] == category for r in results)} {category}"
+            for category in ("clean", "violation", "near_miss", "known_gap")
+        )
+        + ")",
+        "",
+        "## Metrics",
+        "",
+        "| Scope | Precision | Recall | F1 | Verdict accuracy |",
+        "| --- | --- | --- | --- | --- |",
+        f"| All labels | {metrics['all']['precision']:.2f} | {metrics['all']['recall']:.2f} | {metrics['all']['f1']:.2f}"
+        f" | {metrics['verdict_accuracy']:.2f} |",
+        f"| Without known gaps | {metrics['without_known_gaps']['precision']:.2f} | {metrics['without_known_gaps']['recall']:.2f}"
+        f" | {metrics['without_known_gaps']['f1']:.2f} | {metrics['verdict_accuracy_without_known_gaps']:.2f} |",
+        "",
+        f"Findings: {metrics['true_positives']} true positives, {metrics['false_positives']} false positives,"
+        f" {metrics['false_negatives']} false negatives. A finding matches a label on rule id, file and line.",
+        "",
+        f"Latency per case (both checks, one run, this machine): p50 {metrics['latency_p50_ms']:.1f} ms,"
+        f" p95 {metrics['latency_p95_ms']:.1f} ms.",
+        "",
+        "## Cases",
+        "",
+        "| Case | Category | Expected | Verdict | Expected findings | Findings | Outcome |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in results:
+        expected = "<br>".join(
+            f"{f['rule_id']} {f['file']}:{f['line']}" + (" (known gap)" if f.get("known_gap") else "") for f in r["expected_findings"]
+        )
+        found = "<br>".join(f"{f['rule_id']} {f['file']}:{f['line']}" for f in r["findings"])
+        lines.append(
+            f"| {r['id']} | {r['category']} | {r['expected_verdict']} | {r['verdict']} | {expected or '-'} | {found or '-'}"
+            f" | {r['outcome']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    benchmark = run_benchmark()
+    REPORT.write_text(render(benchmark))
+    print(f"Wrote {REPORT}: F1 {benchmark['metrics']['all']['f1']:.2f}, verdict accuracy {benchmark['metrics']['verdict_accuracy']:.2f}")

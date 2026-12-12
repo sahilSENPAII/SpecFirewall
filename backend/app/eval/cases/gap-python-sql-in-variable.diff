@@ -1,0 +1,15 @@
+--- a/services/checkout/python/checkout.py
++++ b/services/checkout/python/checkout.py
+@@ -1,7 +1,11 @@
+ """Synthetic checkout-service entry point for SpecFirewall demos."""
++
++from db import db
+ 
+ 
+ def create_checkout(order_id: str) -> dict[str, str]:
+     """Create a checkout and publish its event (demo implementation pending)."""
+-    raise NotImplementedError("Synthetic checkout implementation is pending")
++    sql = f"SELECT status FROM orders WHERE id = '{order_id}'"
++    row = db.execute(sql).fetchone()
++    return {"order_id": order_id, "status": row[0]}
+ 

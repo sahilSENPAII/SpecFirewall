@@ -1,0 +1,9 @@
+--- a/services/checkout/python/checkout.py
++++ b/services/checkout/python/checkout.py
+@@ -3,5 +3,5 @@
+ 
+ def create_checkout(order_id: str) -> dict[str, str]:
+     """Create a checkout and publish its event (demo implementation pending)."""
+-    raise NotImplementedError("Synthetic checkout implementation is pending")
++    return {"order_id": order_id, "status": "confirmed"}
+ 

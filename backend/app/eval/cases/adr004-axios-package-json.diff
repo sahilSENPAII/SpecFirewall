@@ -1,0 +1,11 @@
+--- /dev/null
++++ b/services/payments/typescript/package.json
+@@ -0,0 +1,8 @@
++{
++  "name": "payments",
++  "private": true,
++  "dependencies": {
++    "axios": "^1.7.0",
++    "zod": "^3.23.0"
++  }
++}

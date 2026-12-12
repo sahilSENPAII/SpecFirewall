@@ -1,0 +1,9 @@
+--- a/services/payments/typescript/payments.ts
++++ b/services/payments/typescript/payments.ts
+@@ -1,4 +1,6 @@
+ /** Synthetic payments-service entry point for SpecFirewall demos. */
++
++import Stripe from "stripe";
+ 
+ export interface PaymentCreated {
+   paymentId: string;

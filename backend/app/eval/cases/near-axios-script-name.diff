@@ -1,0 +1,10 @@
+--- /dev/null
++++ b/services/payments/typescript/package.json
+@@ -0,0 +1,7 @@
++{
++  "name": "payments",
++  "private": true,
++  "scripts": {
++    "axios": "node scripts/check-axios.js"
++  }
++}

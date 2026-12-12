@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/services/checkout/python/requirements.txt
+@@ -0,0 +1,2 @@
++httpx==0.27.0
++requests==2.32.3

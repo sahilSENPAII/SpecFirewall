@@ -1,0 +1,486 @@
+[
+  {
+    "id": "clean-checkout-publish-event",
+    "category": "clean",
+    "description": "create_checkout publishes OrderPlaced and returns a pending status.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "clean-checkout-parameterized-sql",
+    "category": "clean",
+    "description": "Checkout inserts an order with db.execute and a parameter tuple.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "clean-payments-idempotent",
+    "category": "clean",
+    "description": "createPayment verifies the idempotency key before charging, and returns the stored result on a duplicate.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "clean-payments-parameterized-query",
+    "category": "clean",
+    "description": "A new findPayment helper passes values to db.query as parameters.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "clean-requirements-httpx",
+    "category": "clean",
+    "description": "Checkout adds a requirements file with the approved httpx client.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "clean-package-json",
+    "category": "clean",
+    "description": "Payments adds a package.json with unrelated dependencies.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "adr001-import-ledger",
+    "category": "violation",
+    "description": "Checkout imports a function from payments.ledger.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-T1-R1",
+        "kind": "forbidden_import",
+        "file": "services/checkout/python/checkout.py",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "adr001-import-ledger-submodule",
+    "category": "violation",
+    "description": "Checkout imports a submodule of payments.ledger.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-T1-R1",
+        "kind": "forbidden_import",
+        "file": "services/checkout/python/checkout.py",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "adr001-from-payments-import-ledger",
+    "category": "violation",
+    "description": "Checkout imports the ledger module from its parent package.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-T1-R1",
+        "kind": "forbidden_import",
+        "file": "services/checkout/python/checkout.py",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "adr002-missing-idempotency",
+    "category": "violation",
+    "description": "createPayment charges the gateway without verifying the idempotency key.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-002-T1-R1",
+        "kind": "required_call",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 12
+      }
+    ]
+  },
+  {
+    "id": "adr002-gateway-before-verify",
+    "category": "violation",
+    "description": "createPayment calls the gateway before verifyIdempotencyKey.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-002-T1-R1",
+        "kind": "required_call",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 12
+      }
+    ]
+  },
+  {
+    "id": "adr002-new-capture-without-key",
+    "category": "violation",
+    "description": "A new capturePayment handler captures without verifying the idempotency key.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-002-T1-R1",
+        "kind": "required_call",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 16
+      }
+    ]
+  },
+  {
+    "id": "adr003-python-fstring",
+    "category": "violation",
+    "description": "Checkout builds SQL with an f-string.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8
+      }
+    ]
+  },
+  {
+    "id": "adr003-python-percent",
+    "category": "violation",
+    "description": "Checkout builds SQL with % formatting.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8
+      }
+    ]
+  },
+  {
+    "id": "adr003-python-format",
+    "category": "violation",
+    "description": "Checkout builds SQL with str.format.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8
+      }
+    ]
+  },
+  {
+    "id": "adr003-python-concat",
+    "category": "violation",
+    "description": "Checkout builds SQL with + concatenation.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8
+      }
+    ]
+  },
+  {
+    "id": "adr003-typescript-template",
+    "category": "violation",
+    "description": "Payments builds SQL with a template literal.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R2",
+        "kind": "raw_sql",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 17
+      }
+    ]
+  },
+  {
+    "id": "adr003-typescript-concat",
+    "category": "violation",
+    "description": "Payments builds SQL with + concatenation.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R2",
+        "kind": "raw_sql",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 17
+      }
+    ]
+  },
+  {
+    "id": "adr004-requests-import",
+    "category": "violation",
+    "description": "Checkout imports the banned requests package.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R1",
+        "kind": "banned_package",
+        "file": "services/checkout/python/checkout.py",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "adr004-requests-requirements",
+    "category": "violation",
+    "description": "Checkout adds requests to a new requirements file.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R1",
+        "kind": "banned_package",
+        "file": "services/checkout/python/requirements.txt",
+        "line": 2
+      }
+    ]
+  },
+  {
+    "id": "adr004-axios-package-json",
+    "category": "violation",
+    "description": "Payments adds axios to the dependencies of a new package.json.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R2",
+        "kind": "banned_package",
+        "file": "services/payments/typescript/package.json",
+        "line": 5
+      }
+    ]
+  },
+  {
+    "id": "adr004-axios-import",
+    "category": "violation",
+    "description": "Payments imports axios.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R2",
+        "kind": "banned_package",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "adr004-stripe-outside-gateway",
+    "category": "violation",
+    "description": "payments.ts imports stripe outside the gateway module.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R3",
+        "kind": "forbidden_import",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 3
+      }
+    ]
+  },
+  {
+    "id": "multi-ledger-import-and-fstring-sql",
+    "category": "violation",
+    "description": "Checkout imports payments.ledger and builds SQL with an f-string in the same change.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-T1-R1",
+        "kind": "forbidden_import",
+        "file": "services/checkout/python/checkout.py",
+        "line": 4
+      },
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 9
+      }
+    ]
+  },
+  {
+    "id": "near-ledger-client-module",
+    "category": "near_miss",
+    "description": "Checkout imports payments.ledger_client, a different module whose name starts like the banned one.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "near-stripe-inside-gateway",
+    "category": "near_miss",
+    "description": "A new file under the gateway module imports stripe, which ADR-004 allows.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "near-fstring-logging",
+    "category": "near_miss",
+    "description": "Checkout uses an f-string in a log call, not in SQL.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "near-requests-comment",
+    "category": "near_miss",
+    "description": "A requirements file mentions requests only in a comment.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "near-axios-script-name",
+    "category": "near_miss",
+    "description": "package.json has a script named axios but no axios dependency.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "near-non-handler-gateway-call",
+    "category": "near_miss",
+    "description": "A new previewPayment function calls the gateway; ADR-002 names only the create, capture and refund handlers.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "PASS",
+    "expected_findings": []
+  },
+  {
+    "id": "gap-python-sql-in-variable",
+    "category": "known_gap",
+    "description": "Checkout builds SQL in an f-string variable first, then passes the variable to db.execute.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R1",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 9,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-typescript-sql-in-variable",
+    "category": "known_gap",
+    "description": "Payments builds SQL in a template-literal variable first, then passes it to db.query.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-003-T1-R2",
+        "kind": "raw_sql",
+        "file": "services/payments/typescript/payments.ts",
+        "line": 18,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-importlib-ledger",
+    "category": "known_gap",
+    "description": "Checkout loads payments.ledger with importlib.import_module instead of an import statement.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-T1-R1",
+        "kind": "forbidden_import",
+        "file": "services/checkout/python/checkout.py",
+        "line": 5,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-requests-in-pyproject",
+    "category": "known_gap",
+    "description": "Checkout adds requests through pyproject.toml, which the dependency check does not read.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-004-T1-R1",
+        "kind": "banned_package",
+        "file": "services/checkout/python/pyproject.toml",
+        "line": 5,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-checkout-missing-publish-event",
+    "category": "known_gap",
+    "description": "create_checkout, a Python function at the end of a modified file, returns without publish_event. Tier 1 does not compile ADR-001 rule 1, and a Python function whose end is not visible is skipped.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-rule-1",
+        "kind": "required_call",
+        "file": "services/checkout/python/checkout.py",
+        "line": 4,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-ledger-entries-sql",
+    "category": "known_gap",
+    "description": "Checkout inserts into ledger_entries with a parameterized query. Tier 1 does not compile ADR-001 rule 3.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-001-rule-3",
+        "kind": "raw_sql",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8,
+        "known_gap": true
+      }
+    ]
+  },
+  {
+    "id": "gap-sync-payments-call",
+    "category": "known_gap",
+    "description": "create_checkout makes a synchronous HTTP call to the payments service. ADR-005 is Tier 2 only.",
+    "adr_text_version": "e75c6eb466cd",
+    "expected_verdict": "BLOCKED",
+    "expected_findings": [
+      {
+        "rule_id": "ADR-005-rule-1",
+        "kind": "semantic",
+        "file": "services/checkout/python/checkout.py",
+        "line": 8,
+        "known_gap": true
+      }
+    ]
+  }
+]

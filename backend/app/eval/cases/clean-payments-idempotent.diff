@@ -1,0 +1,24 @@
+--- a/services/payments/typescript/payments.ts
++++ b/services/payments/typescript/payments.ts
+@@ -1,4 +1,8 @@
+ /** Synthetic payments-service entry point for SpecFirewall demos. */
++
++import { gateway } from "./gateway/client";
++import { db } from "./db";
++import { verifyIdempotencyKey } from "./idempotency";
+ 
+ export interface PaymentCreated {
+   paymentId: string;
+@@ -6,6 +10,11 @@
+ }
+ 
+ export async function createPayment(orderId: string): Promise<PaymentCreated> {
+-  throw new Error("Synthetic payments implementation is pending");
++  const stored = await verifyIdempotencyKey(orderId);
++  if (stored) {
++    return stored;
++  }
++  const charge = await gateway.charge(orderId);
++  return { paymentId: charge.id, orderId };
+ }
+ 
