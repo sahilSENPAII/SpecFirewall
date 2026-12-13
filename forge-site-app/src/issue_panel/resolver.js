@@ -64,7 +64,16 @@ export const handler = makeResolver({
     }
     const links = await queryLinkedAdrs(issueKey(context), context.cloudId);
     if (!links.adr_pages.length) return { error: "Link at least one accessible ADR before saving a contract." };
-    const owner_map = await queryAdrOwners(links.adr_pages.map(page => page.page_id), context.cloudId);
+    let owner_map;
+    try {
+      owner_map = await queryAdrOwners(links.adr_pages.map(page => page.page_id), context.cloudId);
+    } catch (error) {
+      const invalidAri = error?.message?.includes("did not contain valid ARI");
+      console.warn("Contract owner lookup failed", invalidAri ? "INVALID_ARI" : "QUERY_FAILED");
+      return { error: invalidAri
+        ? "Teamwork Graph rejected an identifier during ADR owner lookup. No contract was saved. Retry once, then report the owner query error if it persists."
+        : "ADR owner lookup failed. No contract was saved. Check Teamwork Graph access and retry." };
+    }
     return callBackend("/contract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

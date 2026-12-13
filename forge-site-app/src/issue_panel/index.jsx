@@ -17,9 +17,15 @@ function Panel() {
     try {
       const { error } = await invoke("generateContract");
       setMessage(error ?? "Preflight contract saved.");
-      if (!error) await refresh();
+      if (!error) {
+        try {
+          await refresh();
+        } catch {
+          setMessage("Contract saved. Refresh the issue to see the latest version.");
+        }
+      }
     } catch {
-      setMessage("Could not generate the contract. Check ADR links and Teamwork Graph owner-query setup.");
+      setMessage("Could not confirm contract generation. Refresh the issue before retrying.");
     } finally {
       setBusy(false);
     }
