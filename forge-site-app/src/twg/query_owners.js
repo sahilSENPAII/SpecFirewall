@@ -2,7 +2,7 @@
 import { requestTeamworkGraph } from "./client.js";
 
 // The Cypher text and params schema are in shared/teamwork_graph.md.
-const QUERY = `query AdrOwners($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
+const QUERY = `query SpecFirewall_AdrOwners($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
   customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 25, after: $after) {
     edges { node { columns { key value {
       __typename
