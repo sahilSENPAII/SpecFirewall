@@ -23,18 +23,29 @@ async def contract_for_issue(params, token, conn, api_base):
         return "The agent requires a configured Jira site and user authorization."
     if not isinstance(key, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*-[1-9]\d*", key):
         return "Open a Jira work item and invoke SpecFirewall from that issue."
-    # Use the signed tenant for both products. The site hostname only validates web links.
+    origin = f"https://{site}"
+    # A connector invocation may lack a product-specific API base. Resolve the
+    # configured site without credentials and never use a returned URL as a host.
     gateway = re.fullmatch(
-        r"https://api\.atlassian\.com/ex/jira/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/?",
+        r"https://api\.atlassian\.com/ex/(?:jira|confluence)/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/?",
         api_base if isinstance(api_base, str) else "",
     )
-    if not gateway:
-        return "The agent needs a Jira API base URL from Forge. Retry from the Jira issue."
-    origin = f"https://{site}"
+    if gateway:
+        cloud_id = gateway[1]
+    else:
+        async with httpx.AsyncClient(timeout=5) as public:
+            try:
+                response = await public.get(f"{origin}/_edge/tenant_info")
+                response.raise_for_status()
+                cloud_id = response.json().get("cloudId")
+            except (httpx.HTTPError, ValueError, AttributeError):
+                return "Could not resolve the configured Jira site. Check A2A_JIRA_SITE and retry."
+        if not isinstance(cloud_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", cloud_id):
+            return "The configured Jira site returned an invalid cloud ID."
     async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=8) as http:
         async def read(path, **query):
             product = "confluence" if path.startswith("/wiki/") else "jira"
-            response = await http.get(f"https://api.atlassian.com/ex/{product}/{gateway[1]}{path}", params=query)
+            response = await http.get(f"https://api.atlassian.com/ex/{product}/{cloud_id}{path}", params=query)
             response.raise_for_status()
             return response.json()
 
