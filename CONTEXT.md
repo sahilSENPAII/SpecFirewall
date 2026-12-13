@@ -45,6 +45,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+- Anurag reran the full backend suite on temporary loopback PostgreSQL. All 170 tests passed, including the 24 cases skipped in the prior run. The release QA checklist now lists the exact Forge variables and Render scopes needed. Live QA still depends on install approvals, query keys and hosted backend configuration.
+
 - Anurag prepared the release QA checklist, Marketplace draft, README flow and Judge Setup changes in 392d1fe. Verification gave 146 backend passes with 24 database skips, 31 site app passes and 8 Bitbucket app passes. Live QA and screenshots need the approved installs and Render setup. Sahil owns listing submission and final data and policy review.
 
 - Anurag deployed forge-site-app from 1e055ec to anurag-dev 4.0.0. Forge lint passed with both deployment acknowledgements and all 31 Node 24 tests passed. Jira and Confluence upgrades were rejected for insufficient permissions. An Atlassian admin needs to approve the upgrades before the saved TWG queries, panel and connector can be checked live. Render health returned 200 and the default resolver refused the Forge CDN query.
