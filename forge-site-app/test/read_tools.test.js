@@ -22,6 +22,21 @@ beforeEach(() => {
   invokeRemote.mock.mockImplementation(() => Response.json(contract));
 });
 
+test("gateway issue URLs use Jira's own site for same-origin ADR filtering", async () => {
+  requestJira.mock.mockImplementation(path => {
+    if (path.endsWith("/serverInfo")) return Response.json({ baseUrl: site });
+    if (path.endsWith("/remotelink")) return Response.json([
+      link(site + "/wiki/pages/42"), link("https://other.invalid/wiki/pages/43"),
+    ]);
+    return Response.json({ ...issue, self: "https://api.atlassian.com/ex/jira/cloud/rest/api/3/issue/123" });
+  });
+  requestConfluence.mock.mockImplementation(path => path.endsWith("/labels")
+    ? Response.json({ results: [{ name: "adr" }] })
+    : Response.json({ status: "current", id: "42", title: "Local ADR", version: { number: 2 } }));
+  assert.match(await getGoverningAdrs(input), /Local ADR/);
+  assert.equal(requestConfluence.mock.callCount(), 2);
+});
+
 test("reject invalid keys without making requests", async () => {
   for (const fn of [getGoverningAdrs, getPreflightContract]) {
     assert.match(await fn({ issue_key: "../runs" }), /Provide a Jira issue key/);
@@ -69,6 +84,7 @@ test("configured Query 1 uses graph links and still validates ADR visibility", a
     return Response.json({ ...issue, id: "123", fields: {} });
   });
   requestTeamworkGraph.mock.mockImplementation((query, variables) => {
+    assert.match(query, /^query SpecFirewall_AdrLinks\(/);
     assert.match(query, /JiraWorkItemRemoteLink/);
     assert.equal(variables.queryKey, "saved-query");
     assert.deepEqual(variables.queryParams, { id: "ari:cloud:jira:cloud:issue/123" });

@@ -3,7 +3,7 @@ import api, { route } from "@forge/api";
 import { hasAdrLabel } from "../confluence/adr_trigger.js";
 import { requestTeamworkGraph } from "./client.js";
 
-const QUERY = `query AdrLinks($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
+const QUERY = `query SpecFirewall_AdrLinks($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
   customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 25, after: $after) {
     edges { node { columns { key value {
       ... on CypherQueryResultNode { data { ... on JiraWorkItemRemoteLink { webUrl } } }
@@ -48,7 +48,7 @@ async function readPage(client, id, origin) {
   };
 }
 
-async function readLinks(client, issue, cloudId) {
+async function readLinks(client, issue, cloudId, origin) {
   const queryKey = process.env.TWG_ADR_LINKS_QUERY_KEY;
   if (queryKey && cloudId && /^\d+$/.test(issue.id)) {
     try {
@@ -56,9 +56,13 @@ async function readLinks(client, issue, cloudId) {
         queryKey, queryParams: { id: `ari:cloud:jira:${cloudId}:issue/${issue.id}` },
       });
       const links = rows.map(row => row.link?.data?.webUrl).filter(Boolean);
-      if (links.length) return links.map(url => ({ object: { url } }));
-    } catch {
-      // The Preview query may be unavailable for this installation.
+      const candidates = links.map(url => ({ object: { url } }));
+      const usable = candidates.filter(link => pageIdFor(link, origin));
+      console.info("ADR graph lookup", { rows: rows.length, usable: usable.length });
+      if (usable.length) return usable;
+    } catch (error) {
+      const code = error.message?.match(/(?:HTTP |query failed: )([A-Z0-9_]+)\b/)?.[1];
+      console.warn("ADR graph fallback", code ?? "unavailable");
     }
   }
   const response = await client.requestJira(route`/rest/api/3/issue/${issue.key}/remotelink`);
@@ -68,12 +72,18 @@ async function readLinks(client, issue, cloudId) {
 
 export async function queryLinkedAdrs(issueKey, cloudId) {
   const issue = await readIssue(issueKey);
-  const origin = new URL(issue.self).origin;
-  const parent = issue.fields.parent;
   const client = api.asUser();
+  // Jira can return a gateway URL in self. Only trust the current site's base URL.
+  let origin = new URL(issue.self).origin;
+  if (origin === "https://api.atlassian.com") {
+    const response = await client.requestJira(route`/rest/api/3/serverInfo`);
+    if (!response.ok) throw new Error("Site lookup failed");
+    origin = new URL((await response.json()).baseUrl).origin;
+  }
+  const parent = issue.fields.parent;
   const ids = new Set();
   for (const item of [issue, parent].filter(item => item?.key)) {
-    for (const link of await readLinks(client, item, cloudId)) {
+    for (const link of await readLinks(client, item, cloudId, origin)) {
       const id = pageIdFor(link, origin);
       if (id) ids.add(id);
     }
@@ -84,5 +94,6 @@ export async function queryLinkedAdrs(issueKey, cloudId) {
     const batch = await Promise.all(ordered.slice(i, i + 4).map(id => readPage(client, id, origin)));
     pages.push(...batch.filter(Boolean));
   }
+  console.info("ADR lookup complete", { candidates: ids.size, visible: pages.length });
   return { issue_key: issueKey, epic_key: parent?.key ?? null, adr_pages: pages };
 }

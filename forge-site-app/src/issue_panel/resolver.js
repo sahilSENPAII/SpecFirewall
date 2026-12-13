@@ -12,7 +12,10 @@ async function load(context) {
   const [contract, runs, links] = await Promise.all([
     callBackend(`/contract/${key}/latest`),
     callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "20" })}`),
-    queryLinkedAdrs(key, context.cloudId).catch(() => null),
+    queryLinkedAdrs(key, context.cloudId).catch(error => {
+      console.warn("ADR lookup failed", error.name, error.statusCode ?? "unknown");
+      return null;
+    }),
   ]);
   return { contract, runs, links };
 }
@@ -27,7 +30,7 @@ async function approve({ context, payload }) {
   }
   const { data: runs } = await callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "20" })}`);
   const run = runs?.find(row => row.run_id === runId && row.jira_issue_key === key);
-  if (!run?.commit_sha || !/^[a-f0-9]{40,64}$/i.test(run.commit_sha)) {
+  if (run?.source !== "bitbucket_pr" || !/^[a-f0-9]{40}$/i.test(run.commit_sha ?? "")) {
     return { error: "Select a recent Bitbucket run for this issue." };
   }
   const { data: verdict } = await callBackend(`/verdict/${run.commit_sha}`);
@@ -56,6 +59,9 @@ async function approve({ context, payload }) {
 export const handler = makeResolver({
   load: ({ context }) => load(context),
   async generateContract({ context }) {
+    if (!process.env.TWG_ADR_OWNERS_QUERY_KEY) {
+      return { error: "ADR owner lookup is not configured. No contract was saved." };
+    }
     const links = await queryLinkedAdrs(issueKey(context), context.cloudId);
     if (!links.adr_pages.length) return { error: "Link at least one accessible ADR before saving a contract." };
     const owner_map = await queryAdrOwners(links.adr_pages.map(page => page.page_id), context.cloudId);
