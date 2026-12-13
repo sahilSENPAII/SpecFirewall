@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.a2a.contract_builder import build_contract
+from app.a2a.owners import resolve_owners
 from app.schemas import ContractRequest
 
 
@@ -52,6 +53,7 @@ async def contract_for_issue(params, token, conn, api_base):
         issue = await read(f"/rest/api/3/issue/{key}", fields="parent")
         parent = (issue["fields"].get("parent") or {}).get("key")
         pages = {}
+        accounts = {}
         for issue_key in dict.fromkeys(filter(None, (key, parent))):
             if not re.fullmatch(r"[A-Z][A-Z0-9_]*-[1-9]\d*", issue_key):
                 continue
@@ -72,9 +74,13 @@ async def contract_for_issue(params, token, conn, api_base):
                     raise
                 if page["status"] == "current" and any(label["name"] == "adr" for label in labels["results"]):
                     pages[page_id] = dict(page_id=page_id, title=page["title"], version=page["version"]["number"], url=url)
+                    account = page.get("ownerId") or page.get("authorId")
+                    if isinstance(account, str) and account.strip():
+                        accounts[page_id] = account
+        owners = await resolve_owners(http, cloud_id, conn, key, parent, accounts)
     if not pages:
         return f"No accessible ADR pages are linked to {key} or its parent."
-    payload = ContractRequest(issue_key=key, epic_key=parent, adr_pages=list(pages.values()), owner_map={})
+    payload = ContractRequest(issue_key=key, epic_key=parent, adr_pages=list(pages.values()), owner_map=owners)
     contract = await run_in_threadpool(build_contract, conn, payload)
     await run_in_threadpool(conn.commit)
     return contract.contract_markdown
