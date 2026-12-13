@@ -23,11 +23,11 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
-Anurag is wiring Query 1 and panel contract generation in forge-site-app. Sahil owns the shared TWG client and Query 2.
+Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 uses Jira/Confluence REST fallback pending TWG. Site upgraded to anurag-dev 3.0.0. MCP exposure and live checks pending. |
+| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 supports a saved Teamwork Graph query with REST fallback. The Jira panel can build an owner-enriched contract. Site upgraded to anurag-dev 3.0.0. MCP exposure and live checks pending. |
 | Anurag | 3 | Judge and import pipeline tested locally. Live semantic and refreshed ADR checks pending. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation and Forge execution by query key remain pending. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
@@ -44,6 +44,8 @@ Anurag is wiring Query 1 and panel contract generation in forge-site-app. Sahil 
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+- d7644ad adds persisted ADR link lookup and Jira panel contract generation using Query 2. All 31 site tests passed on Node 24. Anurag to register the link query, configure both query keys, and verify on anurag-dev with POST /contract in the site route scopes. Sahil to coordinate route scopes and share the owner query key if registered. The A2A path still uses REST.
 
 - Anurag added A2A authentication and final SSE response tests in 37fc2d7. All 15 focused cases passed. The signed test mocks contract creation. Live Jira assignment and waiver checks still need the site app upgrade and Render configuration. The default DNS resolver refused the Forge CDN lookup, while 1.1.1.1 returned an address. Browser recovery is unverified.
 
