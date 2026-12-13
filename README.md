@@ -2,17 +2,24 @@
 
 SpecFirewall turns architecture decisions into executable guardrails. Coding agents can check proposed changes over MCP before they are pushed, while Bitbucket can enforce the same rules before merge. Findings are designed to include a verbatim ADR citation and the relevant diff lines.
 
-Start with the [judge walkthrough](JUDGE_SETUP.md) to try the PAY-2 demo. The [collaboration log](CONTEXT.md) tracks deployed versions and work in progress.
+Start with the [judge walkthrough](JUDGE_SETUP.md) to try the PAY-2 demo. Use the [release QA checklist](shared/release_qa.md) for the live Jira and Bitbucket flow. The [collaboration log](CONTEXT.md) tracks deployed versions and work in progress.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
 | `forge-app/` | Bitbucket workspace app for push verification, Required verdict checks and keepalive |
-| `forge-site-app/` | Jira and Confluence app for ADR events, Rovo and MCP actions |
+| `forge-site-app/` | Jira issue panel, Control Tower, Confluence ADR events, Rovo and MCP actions |
 | `backend/` | FastAPI service, verification engine, PostgreSQL migrations and tests |
 | `shared/` | Cross-team API contract and risk-spike tracker |
 | `demo-repo/` | Synthetic checkout/payments fixture for end-to-end demos |
+
+## How verification flows
+
+1. Confluence events send ADR updates to the backend. The compiler saves rules and source quotes by page version.
+2. The Jira panel resolves linked ADRs and generates a preflight contract. The contract preserves the rules used at generation time.
+3. The Bitbucket push check sends the diff to the backend. The Required merge check reads the verdict for that commit SHA.
+4. An authorized approver can waive a blocking ADR from the Jira panel. The backend records the approval in the hash-chained audit log.
 
 ## Local setup
 
@@ -40,7 +47,7 @@ Push-Location forge-site-app
 npm test
 Pop-Location
 Push-Location forge-app
-node --experimental-test-module-mocks --test test/merge_check.test.mjs
+npm test
 Pop-Location
 ```
 

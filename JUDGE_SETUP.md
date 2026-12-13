@@ -9,7 +9,7 @@ Check that the client lists get-governing-adrs, get-preflight-contract, prefligh
 ## Find the rules
 
 1. Ask the client to call get-governing-adrs for PAY-2. The current fallback reads Jira remote links on the issue and parent, then checks visible Confluence pages for the adr label. An empty result means no accessible matching links were found.
-2. Ask for get-preflight-contract on PAY-2. This reads an existing snapshot. If none exists, ask the team to generate one covering ADR-002 before proceeding. Check that the checklist includes payment idempotency.
+2. Ask for get-preflight-contract on PAY-2. This reads an existing snapshot. If none exists, use **Generate contract** in the upgraded Jira issue panel. That action needs the saved owner query and Render access to POST /contract. Check that the resulting checklist includes payment idempotency.
 3. Compare the cited version with the linked page. A snapshot can predate a page edit.
 
 ## Verify a payment patch
@@ -52,3 +52,5 @@ python -m pytest -q backend/tests/test_diff_imports.py backend/tests/test_import
 The pipeline tests compile the demo ADRs, save contract snapshots, and verify BLOCKED then PASS through the verdict cache. The model is mocked. The tests roll back their database transactions.
 
 For a hosted import demo, confirm the contract contains the new deterministic rules for ADR-001 and ADR-004. An unchanged body can reuse cached compilation even when its version increases. A new compilation does not rewrite existing contracts.
+
+Use the [release QA checklist](shared/release_qa.md) to verify Bitbucket enforcement and the waiver flow after the judge walkthrough.
