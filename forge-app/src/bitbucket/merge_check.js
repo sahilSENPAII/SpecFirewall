@@ -3,6 +3,7 @@
 import api, { invokeRemote, route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import { recordEmergencyAllow } from "./break_glass.js";
+import { postVerificationComment } from "./pr_comment_trigger.js";
 
 const unavailable = "SpecFirewall backend unavailable, retry shortly";
 const pending = "verification pending, wait for the push check or re-push";
@@ -60,6 +61,8 @@ export async function onCodePushed(event) {
   } catch {
     return block("SpecFirewall could not save the verification record; rerun the push check.");
   }
+  // The PR comment trigger fires on the same push and usually reads the verdict before it exists.
+  await postVerificationComment(event);
   return decision(verdict);
 }
 

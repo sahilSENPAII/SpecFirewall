@@ -25,6 +25,7 @@ test("push and merge use the same full SHA and Forge accepts the diff route", as
       return Response.json({ title: "PAY-2", source: ref(source), destination: ref(target) });
     }
     if (value.includes("/commit/")) return Response.json({ hash: value.endsWith("a") ? source : target });
+    if (value.endsWith("/comments")) return Response.json({ id: 7 });
     return new Response("+docs");
   });
   const verdict = { run_id: "11111111-1111-4111-8111-111111111111", status: "PASS", violations: [] };
@@ -33,8 +34,10 @@ test("push and merge use the same full SHA and Forge accepts the diff route", as
   assert.match((await onMerge(event)).message, /verification pending/);
   assert.equal((await onCodePushed(event)).success, true);
   assert.ok(paths.includes(`/2.0/repositories/w/r/diff/${source}..${target}?topic=true`));
+  assert.ok(paths.includes("/2.0/repositories/w/r/pullrequests/2/comments"));
   assert.equal((await onMerge(event)).success, true);
-  const [, push, merge] = invokeRemote.mock.calls.map(call => call.arguments[1]);
+  const [, push, comment, merge] = invokeRemote.mock.calls.map(call => call.arguments[1]);
+  assert.equal(comment.path, `/verdict/${source}`);
   assert.equal(JSON.parse(push.body).commit_sha, source);
   assert.equal(merge.path, `/verdict/${source}`);
 });
