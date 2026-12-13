@@ -200,6 +200,8 @@ permissions:
     - read:confluence-space.summary
     - read:page:confluence
     - read:graph:page:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-remote-link:jira
     - read:graph:user:atlassian
     - read:graph:team:atlassian
     - read:jira-work

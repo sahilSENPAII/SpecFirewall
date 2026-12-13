@@ -9,11 +9,11 @@ function issueKey(payload) {
   return /^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key) ? key : null;
 }
 
-export async function getGoverningAdrs(payload) {
+export async function getGoverningAdrs(payload, context) {
   const key = issueKey(payload);
   if (!key) return invalidKey;
   try {
-    const { epic_key, adr_pages } = await queryLinkedAdrs(key);
+    const { epic_key, adr_pages } = await queryLinkedAdrs(key, context?.cloudId);
     const scope = epic_key ? `${key} and parent ${epic_key}` : key;
     if (!adr_pages.length) return `No accessible ADR-labelled Confluence pages were linked to ${scope}.`;
     return [

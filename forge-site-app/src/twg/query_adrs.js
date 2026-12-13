@@ -1,6 +1,16 @@
-/** Jira and Confluence REST fallback for Query 1 until the persisted graph client is available. */
+/** Resolve ADRs from issue and parent remote links. */
 import api, { route } from "@forge/api";
 import { hasAdrLabel } from "../confluence/adr_trigger.js";
+import { requestTeamworkGraph } from "./client.js";
+
+const QUERY = `query AdrLinks($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
+  customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 25, after: $after) {
+    edges { node { columns { key value {
+      ... on CypherQueryResultNode { data { ... on JiraWorkItemRemoteLink { webUrl } } }
+    } } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;
 
 export async function readIssue(key) {
   const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=parent`);
@@ -38,16 +48,32 @@ async function readPage(client, id, origin) {
   };
 }
 
-export async function queryLinkedAdrs(issueKey) {
+async function readLinks(client, issue, cloudId) {
+  const queryKey = process.env.TWG_ADR_LINKS_QUERY_KEY;
+  if (queryKey && cloudId && /^\d+$/.test(issue.id)) {
+    try {
+      const rows = await requestTeamworkGraph(QUERY, {
+        queryKey, queryParams: { id: `ari:cloud:jira:${cloudId}:issue/${issue.id}` },
+      });
+      const links = rows.map(row => row.link?.data?.webUrl).filter(Boolean);
+      if (links.length) return links.map(url => ({ object: { url } }));
+    } catch {
+      // The Preview query may be unavailable for this installation.
+    }
+  }
+  const response = await client.requestJira(route`/rest/api/3/issue/${issue.key}/remotelink`);
+  if (!response.ok) throw new Error("Link lookup failed");
+  return response.json();
+}
+
+export async function queryLinkedAdrs(issueKey, cloudId) {
   const issue = await readIssue(issueKey);
   const origin = new URL(issue.self).origin;
-  const parent = issue.fields.parent?.key;
+  const parent = issue.fields.parent;
   const client = api.asUser();
   const ids = new Set();
-  for (const key of new Set([issueKey, parent].filter(Boolean))) {
-    const response = await client.requestJira(route`/rest/api/3/issue/${key}/remotelink`);
-    if (!response.ok) throw new Error("Link lookup failed");
-    for (const link of await response.json()) {
+  for (const item of [issue, parent].filter(item => item?.key)) {
+    for (const link of await readLinks(client, item, cloudId)) {
       const id = pageIdFor(link, origin);
       if (id) ids.add(id);
     }
@@ -58,5 +84,5 @@ export async function queryLinkedAdrs(issueKey) {
     const batch = await Promise.all(ordered.slice(i, i + 4).map(id => readPage(client, id, origin)));
     pages.push(...batch.filter(Boolean));
   }
-  return { issue_key: issueKey, epic_key: parent ?? null, adr_pages: pages };
+  return { issue_key: issueKey, epic_key: parent?.key ?? null, adr_pages: pages };
 }

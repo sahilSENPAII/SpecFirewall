@@ -2,6 +2,7 @@ import api, { route } from "@forge/api";
 import { makeResolver } from "@forge/resolver";
 import { callBackend } from "../backend.js";
 import { readIssue, queryLinkedAdrs } from "../twg/query_adrs.js";
+import { queryAdrOwners } from "../twg/query_owners.js";
 
 const issueKey = context => context.extension.issue.key;
 
@@ -11,7 +12,7 @@ async function load(context) {
   const [contract, runs, links] = await Promise.all([
     callBackend(`/contract/${key}/latest`),
     callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "20" })}`),
-    queryLinkedAdrs(key).catch(() => null),
+    queryLinkedAdrs(key, context.cloudId).catch(() => null),
   ]);
   return { contract, runs, links };
 }
@@ -54,5 +55,15 @@ async function approve({ context, payload }) {
 
 export const handler = makeResolver({
   load: ({ context }) => load(context),
+  async generateContract({ context }) {
+    const links = await queryLinkedAdrs(issueKey(context), context.cloudId);
+    if (!links.adr_pages.length) return { error: "Link at least one accessible ADR before saving a contract." };
+    const owner_map = await queryAdrOwners(links.adr_pages.map(page => page.page_id), context.cloudId);
+    return callBackend("/contract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...links, owner_map }),
+    });
+  },
   approve,
 });

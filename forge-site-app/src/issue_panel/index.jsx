@@ -12,6 +12,19 @@ function Panel() {
   const refresh = async () => setDetails(await invoke("load"));
   useEffect(() => { refresh().catch(() => setMessage("Could not load this issue.")); }, []);
 
+  async function generateContract() {
+    setBusy(true);
+    try {
+      const { error } = await invoke("generateContract");
+      setMessage(error ?? "Preflight contract saved.");
+      if (!error) await refresh();
+    } catch {
+      setMessage("Could not generate the contract. Check ADR links and Teamwork Graph owner-query setup.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function approve() {
     setBusy(true);
     try {
@@ -34,6 +47,7 @@ function Panel() {
     {!details && !message && <Text>Loading SpecFirewall checks…</Text>}
     {details && <>
       <Heading size="small">Saved preflight contract</Heading>
+      <Button isDisabled={busy} onClick={generateContract}>Generate contract</Button>
       {details.contract.data
         ? <CodeBlock language="markdown" text={details.contract.data.contract_markdown} />
         : <Text>{details.contract.error}</Text>}

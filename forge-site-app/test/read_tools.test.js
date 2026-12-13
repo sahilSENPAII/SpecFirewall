@@ -4,8 +4,9 @@ import { beforeEach, mock, test } from "node:test";
 const invokeRemote = mock.fn();
 const requestJira = mock.fn();
 const requestConfluence = mock.fn();
+const requestTeamworkGraph = mock.fn();
 mock.module("@forge/api", {
-  defaultExport: { asUser: () => ({ requestJira, requestConfluence }) },
+  defaultExport: { asUser: () => ({ requestJira, requestConfluence, requestTeamworkGraph }) },
   namedExports: { invokeRemote, route: String.raw },
 });
 const { getGoverningAdrs, getPreflightContract } = await import("../src/mcp/read_tools.js");
@@ -54,6 +55,32 @@ test("issue and parent links are deduplicated and filtered by origin, label and 
 test("no visible links yields an explicit empty result", async () => {
   requestJira.mock.mockImplementation(path => Response.json(path.endsWith("remotelink") ? [] : issue));
   assert.match(await getGoverningAdrs(input), /No accessible/);
+});
+
+test("configured Query 1 uses graph links and still validates ADR visibility", async t => {
+  const oldKey = process.env.TWG_ADR_LINKS_QUERY_KEY;
+  process.env.TWG_ADR_LINKS_QUERY_KEY = "saved-query";
+  t.after(() => {
+    if (oldKey === undefined) delete process.env.TWG_ADR_LINKS_QUERY_KEY;
+    else process.env.TWG_ADR_LINKS_QUERY_KEY = oldKey;
+  });
+  requestJira.mock.mockImplementation(path => {
+    assert.match(path, /fields=parent/);
+    return Response.json({ ...issue, id: "123", fields: {} });
+  });
+  requestTeamworkGraph.mock.mockImplementation((query, variables) => {
+    assert.match(query, /JiraWorkItemRemoteLink/);
+    assert.equal(variables.queryKey, "saved-query");
+    assert.deepEqual(variables.queryParams, { id: "ari:cloud:jira:cloud:issue/123" });
+    return Response.json({ data: { customQuery: { edges: [{ node: { columns: [{
+      key: "link", value: { data: { webUrl: site + "/wiki/spaces/PAYARCH/pages/7/ADR" } },
+    }] } }] } } });
+  });
+  requestConfluence.mock.mockImplementation(path => path.endsWith("/labels")
+    ? Response.json({ results: [{ name: "adr" }] })
+    : Response.json({ status: "current", id: "7", title: "ADR-7", version: { number: 2 } }));
+  assert.match(await getGoverningAdrs(input, { cloudId: "cloud" }), /ADR-7/);
+  assert.equal(requestJira.mock.callCount(), 1);
 });
 
 test("denied issue access prevents contract lookup", async () => {

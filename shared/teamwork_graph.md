@@ -52,3 +52,16 @@ forge variables set --environment production TWG_ADR_OWNERS_QUERY_KEY <query-key
 ## Scopes
 
 The manifest requests `read:graph:page:confluence`, `read:graph:user:atlassian` and `read:graph:team:atlassian`. Adding them makes the next deploy a major version: deploy with `forge deploy --environment <env> --approve MAJOR_VERSION_RULE`, then run `forge install --upgrade` for each installation, which an organization admin must approve. Without a granted scope, the query returns an empty result rather than an error, so every page shows owner "not listed".
+
+## ADR link query
+
+Save this persisted query for the SpecFirewall Site app as adr-links. Set TWG_ADR_LINKS_QUERY_KEY in the personal Forge environment to the saved UUID and redeploy. Use a Jira issue ARI built from its numeric issue ID and site cloud ID, and declare the id parameter as required with type ARI.
+
+~~~cypher
+MATCH (item:JiraWorkItem {ari: $id})-[:jira_work_item_links_jira_work_item_remote_link]->(link:JiraWorkItemRemoteLink)
+RETURN link
+~~~
+
+Query 1 looks up each issue and its parent. It validates returned links against the same site's visible current Confluence pages with the adr label. It uses Jira REST when the graph query is unavailable or empty. Jira issue and remote-link graph scopes are required.
+
+The Jira panel's Generate contract action requires a configured owner query and Render access to POST /contract. It passes the linked pages and the Query 2 owner map to the contract builder. The remote A2A agent still uses its own REST lookup.
