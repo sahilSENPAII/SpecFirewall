@@ -45,6 +45,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+- 2026-12-13 Anurag, phases 0, 2 and 5. PAY-2 (66401) returned ADR-001, ADR-003 and ADR-005 in Query Builder. Saved adr-links for SpecFirewall Site, set TWG_ADR_LINKS_QUERY_KEY and deployed anurag-dev 4.1.0 with clean lint. Forge execution awaits install upgrades. Brave showed a DNS failure for the Forge CDN and Control Tower stayed on placeholders. Bitbucket denied demo-repo by IP allowlisting before PR creation. Sahil to check workspace access, site upgrades and adr-owners. Anurag to retry deployed query and disposable PR.
+
 - Anurag reran the full backend suite on temporary loopback PostgreSQL. All 170 tests passed, including the 24 cases skipped in the prior run. The release QA checklist now lists the exact Forge variables and Render scopes needed. Live QA still depends on install approvals, query keys and hosted backend configuration.
 
 - Anurag prepared the release QA checklist, Marketplace draft, README flow and Judge Setup changes in 392d1fe. Verification gave 146 backend passes with 24 database skips, 31 site app passes and 8 Bitbucket app passes. Live QA and screenshots need the approved installs and Render setup. Sahil owns listing submission and final data and policy review.
