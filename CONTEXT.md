@@ -45,6 +45,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+- Anurag deployed forge-site-app from 1e055ec to anurag-dev 4.0.0. Forge lint passed with both deployment acknowledgements and all 31 Node 24 tests passed. Jira and Confluence upgrades were rejected for insufficient permissions. An Atlassian admin needs to approve the upgrades before the saved TWG queries, panel and connector can be checked live. Render health returned 200 and the default resolver refused the Forge CDN query.
+
 - d7644ad adds persisted ADR link lookup and Jira panel contract generation using Query 2. All 31 site tests passed on Node 24. Anurag to register the link query, configure both query keys, and verify on anurag-dev with POST /contract in the site route scopes. Sahil to coordinate route scopes and share the owner query key if registered. The A2A path still uses REST.
 
 - Anurag added A2A authentication and final SSE response tests in 37fc2d7. All 15 focused cases passed. The signed test mocks contract creation. Live Jira assignment and waiver checks still need the site app upgrade and Render configuration. The default DNS resolver refused the Forge CDN lookup, while 1.1.1.1 returned an address. Browser recovery is unverified.
