@@ -2,12 +2,13 @@
 import { requestTeamworkGraph } from "./client.js";
 
 // The Cypher text and params schema are in shared/teamwork_graph.md.
+// Node ids are not selected: the graph can return a team id as a bare UUID, which fails the @ARI check.
 const QUERY = `query SpecFirewall_AdrOwners($queryKey: String!, $queryParams: CypherRequestParams, $after: String) {
   customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 25, after: $after) {
     edges { node { columns { key value {
       __typename
-      ... on CypherQueryResultNode { id data { __typename ... on AtlassianUser { accountId name } } }
-      ... on CypherQueryResultListNode { nodes { id data { __typename ... on AtlassianTeam { displayName } } } }
+      ... on CypherQueryResultNode { data { __typename ... on AtlassianUser { accountId name } } }
+      ... on CypherQueryResultListNode { nodes { data { __typename ... on AtlassianTeam { displayName } } } }
     } } } }
     pageInfo { hasNextPage endCursor }
   }

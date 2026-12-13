@@ -81,5 +81,6 @@ test("owner map uses the owner, falls back to the author and omits pages missing
   });
   const [query, variables] = requestTeamworkGraph.mock.calls[0].arguments;
   assert.match(query, /customQuery\(queryKey: \$queryKey, queryParams: \$queryParams, first: 25, after: \$after\)/);
+  assert.doesNotMatch(query, /\bid data\b/);
   assert.deepEqual(variables, { queryKey: "key-1", queryParams: { pageAri: "ari:cloud:confluence:cloud-9:page/1" }, after: null });
 });
