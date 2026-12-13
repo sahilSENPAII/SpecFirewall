@@ -27,7 +27,7 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 supports a saved Teamwork Graph query with REST fallback. The Jira panel can build an owner-enriched contract. Site anurag-dev 4.4.0 has Jira MCP exposure enabled. Verify both tools from a consenting client. |
+| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 supports a saved Teamwork Graph query with REST fallback. The Jira panel can build an owner-enriched contract. Site anurag-dev 4.4.0 has Jira MCP exposure enabled. Both MCP reads passed live on PAY-2. Anurag is fixing A2A gateway routing in sse_server.py, passing the verified API base from core/forge_auth.py and testing PAY-5. |
 | Anurag | 3 | Judge and import pipeline tested locally. Live synthetic judge pair passed. Refreshed ADR checks pending. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation remains blocked by IP allowlisting. Forge Query 1 passed. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
