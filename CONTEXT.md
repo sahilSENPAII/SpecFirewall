@@ -23,6 +23,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
+Anurag is wiring Query 1 and panel contract generation in forge-site-app. Sahil owns the shared TWG client and Query 2.
+
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
 | Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 uses Jira/Confluence REST fallback pending TWG. Site upgraded to anurag-dev 3.0.0. MCP exposure and live checks pending. |
