@@ -27,7 +27,7 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 | Owner | Phase | Claim and files |
 | --- | --- | --- |
-| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 supports a saved Teamwork Graph query with REST fallback. The Jira panel can build an owner-enriched contract. Site anurag-dev 4.4.0 has Jira MCP exposure enabled. Both MCP reads passed live on PAY-2. Gateway routing landed in 565998b. PAY-5 passed with cd36bb8. Owner enrichment pending. |
+| Anurag | 3–4 | Import checks and MCP tools 1–2 merged. Query 1 supports a saved Teamwork Graph query with REST fallback. The Jira panel can build an owner-enriched contract. Site anurag-dev 4.4.0 has Jira MCP exposure enabled. Both MCP reads passed live on PAY-2. Gateway routing landed in 565998b. PAY-5 passed with cd36bb8. Anurag owns A2A owner enrichment in sse_server.py and gateway tests. |
 | Anurag | 3 | Judge and import pipeline tested locally. Live synthetic judge pair passed. Refreshed ADR checks pending. |
 | Anurag | 0 | Teamwork Graph query saved and Jira assignment verified. Required fail/pass behavior was verified on the disposable Bitbucket sandbox. `demo-repo` validation remains blocked by IP allowlisting. Forge Query 1 passed. |
 | Anurag | 1, 5 | Sandbox PR #2 blocked on a missing verdict, then merged after push and Required checks passed on anurag-dev 2.2.0. |
@@ -44,6 +44,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+- 2026-12-14 Anurag, phase 4. Checking current Confluence ownership against TWG metadata for A2A, then verifying refreshed ADRs.
 
 - 2026-12-14 Anurag, phase 4, cd36bb8. PAY-5 assignment produced a contract in Jira and get-preflight-contract confirmed saved snapshot 0a616476. Five inherited ADRs, nine BLOCK entries from ADR-002/003. A2A supplies no owner map. Coordinate owner enrichment with Sahil and compilation of ADR-001/004/005. Anurag to verify PR #1 Required and waivers once Bitbucket access returns.
 
