@@ -45,6 +45,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+- 2026-12-14 Anurag, phase 4, cd36bb8. PAY-5 retry reached the API base guard. A2A now resolves the configured site without credentials when the product gateway is missing. Public tenant lookup passed, backend tests 152 passed and 24 skipped. Anurag to deploy on Render and retry PAY-5. Sahil to check Bitbucket access.
+
 - 2026-12-14 Anurag, phases 4–5, 565998b. Both anurag-dev MCP reads passed after Confluence exposure was enabled. PAY-2 panel saved contract 49c75f29 with five owners and nine rules. Disposable PAY-5 assignment started a session but ADR lookup failed. A2A now uses the verified Forge API gateway for both products. Offline checks passed (150 backend, 24 skipped, 36 site, 9 Bitbucket). Anurag to retry after deployment. Sahil to check Bitbucket workspace access. PR #1 stored BLOCKED on 7ed5330b9d. Required enforcement, comment refresh, waiver and corrected push still need live checks.
 
 - 2026-12-14 Anurag, phases 2–5, 5cec39b. Site anurag-dev 4.6.0 deployed with clearer contract errors in issue_panel. PAY-2 snapshot f4e9d79f had 5 owners and 9 rules. A later Query 2 request rejected an ARI. Sahil to investigate Query 2 and workspace IP access. Anurag to check MCP reads, disposable A2A assignment and live PR #1 Required and waiver flow. Local checks passed (36 site, 9 Bitbucket including required_flow.test.mjs, 14 judge and A2A tests). Bitbucket access still blocked.
