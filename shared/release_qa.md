@@ -15,6 +15,6 @@ Use the demo site and synthetic fixture. Each live check starts pending and need
 ## Setup dependencies
 
 - An Atlassian administrator must approve the 4.0.0 scope upgrade for the Jira and Confluence installations in anurag-dev.
-- Register the saved links and owners queries and configure both Forge variables. See [Teamwork Graph setup](teamwork_graph.md).
-- Coordinate the site app's Render route scopes and A2A Jira hostname before testing the panel and connector. See [API contracts](api_contracts.md).
+- Register the saved links and owners queries and configure `TWG_ADR_LINKS_QUERY_KEY` and `TWG_ADR_OWNERS_QUERY_KEY` on anurag-dev. Redeploy after setting the variables. See [Teamwork Graph setup](teamwork_graph.md).
+- Set `A2A_JIRA_SITE=one-atlas-zhii.atlassian.net` on Render. Keep the existing site app route scopes and add `/a2a/json-rpc`, `/contract`, `/verdict/{commit_sha}`, and `/waiver`. The release needs the backend revision containing the A2A endpoint. Verify the deployed commit before assigning the test issue. See [API contracts](api_contracts.md).
 - Use a disposable PR and keep the waiver reason clearly labeled as a demo. The waiver creates a permanent audit entry. Record the issue key, SHA, run ID and observed statuses. Keep credentials out of the handoff.
