@@ -14,7 +14,7 @@ from app.a2a.contract_builder import build_contract
 from app.schemas import ContractRequest
 
 
-async def contract_for_issue(params, token, conn):
+async def contract_for_issue(params, token, conn, api_base):
     parts = params.get("message", {}).get("parts", [])
     key = next((part["data"]["issue"]["fields"].get("key") for part in parts
                 if isinstance(part.get("data"), dict) and "issue" in part["data"]), None)
@@ -23,10 +23,18 @@ async def contract_for_issue(params, token, conn):
         return "The agent requires a configured Jira site and user authorization."
     if not isinstance(key, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*-[1-9]\d*", key):
         return "Open a Jira work item and invoke SpecFirewall from that issue."
+    # Use the signed tenant for both products. The site hostname only validates web links.
+    gateway = re.fullmatch(
+        r"https://api\.atlassian\.com/ex/jira/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/?",
+        api_base if isinstance(api_base, str) else "",
+    )
+    if not gateway:
+        return "The agent needs a Jira API base URL from Forge. Retry from the Jira issue."
     origin = f"https://{site}"
-    async with httpx.AsyncClient(base_url=origin, headers={"Authorization": f"Bearer {token}"}, timeout=8) as http:
+    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=8) as http:
         async def read(path, **query):
-            response = await http.get(path, params=query)
+            product = "confluence" if path.startswith("/wiki/") else "jira"
+            response = await http.get(f"https://api.atlassian.com/ex/{product}/{gateway[1]}{path}", params=query)
             response.raise_for_status()
             return response.json()
 
@@ -77,7 +85,13 @@ async def handle(request: Request, conn):
 
     async def result():
         try:
-            message = await contract_for_issue(body.get("params", {}), request.headers.get("x-forge-oauth-user"), conn)
+            message = await contract_for_issue(
+                body.get("params", {}), request.headers.get("x-forge-oauth-user"), conn,
+                getattr(request.state, "forge_api_base", None),
+            )
+        except httpx.HTTPStatusError as exc:
+            product = "Confluence" if exc.request.url.path.startswith("/ex/confluence/") else "Jira"
+            message = f"{product} lookup failed (HTTP {exc.response.status_code}). Check access and retry."
         except (httpx.HTTPError, KeyError, TypeError, AttributeError, ValueError):
             message = "SpecFirewall could not resolve the issue and its ADRs. Check access and try again."
         return {**envelope, "result": {"message": {

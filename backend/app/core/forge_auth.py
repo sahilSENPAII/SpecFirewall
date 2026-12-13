@@ -41,3 +41,4 @@ def verify_forge_invocation_token(request: Request, authorization: str | None = 
     routes = {route for scoped_app, route in settings.forge_route_scopes if scoped_app == app["id"]}
     if routes and request.scope["route"].path not in routes:
         raise HTTPException(status_code=403, detail="route not allowed for this app")
+    request.state.forge_api_base = app.get("apiBaseUrl")

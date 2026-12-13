@@ -126,7 +126,11 @@ def test_invalid_forge_token_returns_401(authorization):
 def test_a2a_signed_stream_returns_final_message(monkeypatch):
     from app.a2a import sse_server
 
-    async def build(params, token, conn):
+    api_base = f"https://api.atlassian.com/ex/jira/{uuid.uuid4()}"
+    auth = forge_token(app={"id": APP_ID, "installationId": INSTALLATION_ID, "apiBaseUrl": api_base})
+
+    async def build(params, token, conn, base):
+        assert base == api_base
         assert params["message"]["parts"][0]["data"]["issue"]["fields"]["key"] == "PAY-2"
         assert token == "test-user-token"
         return "# PAY-2 contract"
@@ -135,7 +139,7 @@ def test_a2a_signed_stream_returns_final_message(monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, routes.get_conn, lambda: object())
     response = client.post(
         "/a2a/json-rpc",
-        headers={**AUTH, "x-forge-oauth-user": "test-user-token"},
+        headers={"Authorization": f"Bearer {auth}", "x-forge-oauth-user": "test-user-token"},
         json={"jsonrpc": "2.0", "id": "demo", "method": "SendStreamingMessage",
               "params": {"message": {"parts": [{"data": {"issue": {"fields": {"key": "PAY-2"}}}}]}}},
     )
