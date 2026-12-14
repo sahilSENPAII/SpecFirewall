@@ -42,10 +42,14 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
 | Anurag | 1, 5 | Git read access restored. Confirm browser access and a disposable target before testing Required and waivers. |
-| Sahil | 2, 5–6 | Deploy `dfc04eb` to `sahil-dev` and confirm the 13-item checklist once Render runs `8215fb1` or later. Compare Tier 2 latency with Anurag (shared HTTP client and Groq reasoning effort in `backend/app/llm/client.py`). QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
+| Sahil | 2, 5–6 | Confirm the 13-item checklist on `PAY-2` once Render runs `712b078` (which includes `8215fb1`), then compare repeated live Tier 2 timings with Anurag to close Gate 3. QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Sahil · Phase 3 Gate 3 Tier 2 latency
+
+`712b078` sends `reasoning_effort: "low"` on Groq calls when `GROQ_MODEL` is an `openai/gpt-oss` model (Groq's documented values for gpt-oss are low, medium and high, with medium the default); other models get no extra field. It covers the Tier 2 judge and the Tier 2 ADR compiler. A new test in `backend/tests/test_llm_client.py` fails without it, and 186 backend tests pass on the Neon test branch. Measured from Sahil's machine against live Groq with `judge.evaluate`, the 15 Tier 2 rules compiled on shared Neon and six labelled benchmark diffs (three ADR-002 violations, the synchronous payments call, two clean changes): medium took a median of about 1.9 to 2.0 s over 26 calls (max 4.6 s), flagged the clean `clean-payments-idempotent` change in 3 of 5 runs, and once hit the free tier's 8,000 tokens-per-minute limit, where the Gemini fallback missed the violation. Low took a median of about 1.0 s over 26 calls; the 18-call batch matched every label (max 1.6 s), while an earlier 8-call batch missed the ADR-002 Tier 2 finding twice (Tier 1 still blocks that case) and fell back to Gemini once. Through the committed code, 6 calls matched every label with a median of 1.28 s and one 2.49 s call, so low roughly halves Tier 2 time but does not keep every call under 2 s. Render location may give different timings. A shared HTTP connection to Groq was not added. `dfc04eb` (graph rate-limit retry) is deployed to `sahil-dev`. For Anurag: one Render redeploy from `main` now carries `8215fb1` and `712b078`; then let's repeat the Gate 3 runs live.
 
 ### 2026-12-15 IST · Sahil · Phases 2 and 5 QA repo, demo team and graph rate limits
 
