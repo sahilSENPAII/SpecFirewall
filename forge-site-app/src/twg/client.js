@@ -9,7 +9,9 @@ export async function requestTeamworkGraph(query, variables) {
     const response = await api.asUser().requestTeamworkGraph(query, { ...variables, after });
     const body = response.ok ? await response.json() : {};
     const code = body.errors?.[0]?.extensions?.code;
-    if ((response.status === 429 || response.status >= 500 || code === "QUERY_NOT_FOUND") && attempt < 3) {
+    // Rate limits can also arrive as HTTP 200 with a GraphQL error code.
+    const retryable = ["QUERY_NOT_FOUND", "PERMISSION_RATE_LIMITED"].includes(code);
+    if ((response.status === 429 || response.status >= 500 || retryable) && attempt < 3) {
       await sleep(100 * 2 ** (attempt++ - 1));
       continue;
     }

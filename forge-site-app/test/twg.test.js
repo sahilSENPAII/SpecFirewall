@@ -36,12 +36,14 @@ test("an empty result returns no rows", async () => {
   assert.deepEqual(await client.requestTeamworkGraph("query Q", {}), []);
 });
 
-test("429, 5xx and QUERY_NOT_FOUND are retried until success", async () => {
+test("429, 5xx, QUERY_NOT_FOUND and PERMISSION_RATE_LIMITED are retried until success", async () => {
   replies(new Response(null, { status: 429 }), failure("QUERY_NOT_FOUND"), page([row({ n: 1 })]));
   assert.deepEqual(await client.requestTeamworkGraph("query Q", {}), [{ n: 1 }]);
   replies(new Response(null, { status: 503 }), page([]));
   assert.deepEqual(await client.requestTeamworkGraph("query Q", {}), []);
-  assert.equal(requestTeamworkGraph.mock.callCount(), 5);
+  replies(failure("PERMISSION_RATE_LIMITED"), page([row({ n: 2 })]));
+  assert.deepEqual(await client.requestTeamworkGraph("query Q", {}), [{ n: 2 }]);
+  assert.equal(requestTeamworkGraph.mock.callCount(), 7);
 });
 
 test("retries stop after three attempts", async () => {
