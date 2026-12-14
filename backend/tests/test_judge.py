@@ -1,5 +1,6 @@
 """Exercise the real judge and verdict selection without a database or provider."""
 
+import json
 from unittest.mock import AsyncMock, Mock
 
 import jsonschema
@@ -79,3 +80,26 @@ async def test_skip_empty_input_and_deletions(model):
     assert await judge.judge_diff(DIFF, []) == []
     assert await judge.judge_diff("--- a/x\n+++ /dev/null\n@@ -1 +0,0 @@\n-old()", [RULE]) == []
     model.assert_not_awaited()
+
+
+async def test_compact_input_preserves_scope_and_exact_evidence(model):
+    quote = "Use ‘safe’  exactly.\nDo not skip."
+    rule = {**RULE, "quote": quote, "rule": quote, "module_patterns": ["**/*.py"]}
+    model.return_value = {"findings": [{**ITEM, "quote": quote}]}
+    result = await judge.judge_diff(DIFF, [rule])
+    prompt = model.call_args.kwargs["prompt"]
+    data = json.loads(prompt.removeprefix(judge.PROMPT))
+    assert data["rules"] == [[rule["rule_id"], quote, None, ["**/*.py"]]]
+    assert len(prompt.encode()) < len((judge.PROMPT + json.dumps({**data, "rules": [rule]})).encode())
+    assert result[0]["citation_valid"] is True
+    assert result[0]["adr_page_id"] == rule["adr_page_id"]
+
+
+async def test_distinct_interpretations_share_no_authority(model):
+    other = {**RULE, "rule_id": "other", "rule": "A different rule", "severity": "WARN"}
+    model.return_value = {"findings": [ITEM, {**ITEM, "rule_id": "other"}]}
+    result = await judge.judge_diff(DIFF, [RULE, other])
+    prompt = model.call_args.kwargs["prompt"]
+    data = json.loads(prompt.removeprefix(judge.PROMPT))
+    assert data["rules"] == [[r["rule_id"], r["quote"], r["rule"]] for r in (RULE, other)]
+    assert [item["severity"] for item in result] == ["BLOCK", "WARN"]
