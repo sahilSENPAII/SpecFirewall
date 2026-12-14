@@ -49,6 +49,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Anurag · Gate 2 timing and Gate 3 live verification
+
+- Render 1478250 confirmed by Anurag. Neon read-only aggregate for 27 PAY-2 MCP run IDs on one contract confirmed 23 BLOCKED and 4 PASS, all Tier 2 OK. Stored latency min 675, median 1049, max 1611 ms. All 18 labelled violation fixtures covered, plus synchronous payments and two controls, with six cases repeated. Four runs also had rejected citations routed to review. Gate 3 timing passed for these fixtures. The 13 displayed items retain 22 underlying rules. Sahil can use these results alongside his separate offline benchmark.
+- Gate 2 remains open. PAYARCH smoke page 4096001 V4/V6/V7 elapsed from Confluence version creation to Forge completion 5687/3882/3475 ms. Neon first observed the changes at 7273/4291/3421 ms respectively. Polling gives upper bounds, and updated_at is transaction start, not commit time. V7 restored original body hash prefix 96e8b1363e. No attribution to event delivery alone yet.
+- Local anurag b43bc43 adds startedAt and elapsed label, page, preparation, remote and total milliseconds to successful Confluence trigger logs, with three tests. Node 24 site 40/40 and workspace 9/9 passed. Forge lint clean with host Node warning. No deployment of this change. Anurag to coordinate divergent docs histories, deploy site only when authorized and time a fresh smoke edit. Compare startedAt against the matching version timestamp. Sahil to flag any parallel trigger deployments before retest.
+
 ### 2026-12-15 IST · Anurag · Phases 2–6 · Site deployment and QA evidence
 
 - Site tests 37 passed. Forge lint clean. Set PREFERRED_OWNER_TEAMS to Payments Platform and deployed forge-site-app 4.7.0 to anurag-dev with 8c8ecc8 and dfc04eb. Anurag reported a manual Render deploy after 231edf9. Health returned ok. Exact deployed revision unconfirmed.
