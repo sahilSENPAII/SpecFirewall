@@ -23,7 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
-Anurag · Phase 5–6 · Batch A on main. Pass A enforcement evidence pending.
+Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in e6995d4. Site 4.7.0 and PAY-2 checklist verified.
 
 Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
 
@@ -41,11 +41,18 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
-| Anurag | 1, 5 | Git read access restored. Confirm browser access and a disposable target before testing Required and waivers. |
+| Anurag | 1, 5 | Live denial needs a non-admin non-owner and fresh blocked run. Confirm Render revision before Gate 3 retest. |
 | Sahil | 2, 5–6 | Confirm the 13-item checklist on `PAY-2` once Render runs `712b078` (which includes `8215fb1`), then compare repeated live Tier 2 timings with Anurag to close Gate 3. QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Anurag · Phases 2–6 · Site deployment and QA evidence
+
+- Site tests 37 passed. Forge lint clean. Set PREFERRED_OWNER_TEAMS to Payments Platform and deployed forge-site-app 4.7.0 to anurag-dev with 8c8ecc8 and dfc04eb. Anurag reported a manual Render deploy after 231edf9. Health returned ok. Exact deployed revision unconfirmed.
+- PAY-2 regenerated via panel. MCP read fc1bbd9a shows five Payments Platform owner entries and 13 checklist items. Its 13 page-specific quotations match the distinct set from 22 entries in 6a52a737. This checks display only. No direct database count.
+- shared/release_qa.md e6995d4 records demo-repo-qa Required rejection, Jira admin waiver and accepted merge, then independent PASS and merge. Two waivers, verified chain. Live non-admin denial and Gate 2 timing outstanding.
+- Anurag to coordinate integration with origin/main 1478250 and check Render includes 712b078 before repeated timings with Sahil. Gate 3 remains open. Sahil owns QA B and submission.
 
 ### 2026-12-15 IST · Sahil · Phase 3 Gate 3 Tier 2 latency
 
