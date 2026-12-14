@@ -23,6 +23,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
+Anurag · Phase 6 · Batch A local claim for README.md, ARCHITECTURE.md including the diagram, JUDGE_SETUP.md and shared/release_qa.md. Publication deferred.
+
 Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
 
 | Owner | Phase | Claim and files |
@@ -44,6 +46,8 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+- 2026-12-14 Anurag, Phase 6 Batch A. Local drafts on anurag for README.md, ARCHITECTURE.md with Mermaid diagram, JUDGE_SETUP.md and shared/release_qa.md. Relative file targets checked and git diff --check passed. No live checks or diagram rendering. Anurag to preview and execute Pass A after access returns. Sahil to confirm Bitbucket access and disposable targets, coordinate Gate 3 and own Pass B. No publication or integration yet.
 
 - 2026-12-14 Anurag, Phase 3, 231edf9. Named fields and numbered lines replaced the failed compact array experiment. Across 37 offline fixtures judge prompt bytes fell 26.5%. All 18 Tier 1 violations caught and 12 controls passed, seven known gaps remain outside Tier 1. Offline backend 160 passed, 24 skipped. Local live model calls with reconstructed PAY-2 rules returned valid citations on three fixtures but took 2184–7303 ms including fallback. Neon DNS unavailable locally. Verify Render times before marking the gate complete. No model settings changed.
 
