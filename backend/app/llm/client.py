@@ -78,15 +78,16 @@ class GroqGeminiClient:
             self.last_latency_ms = round((time.perf_counter() - start) * 1000)
 
     async def _groq(self, http: httpx.AsyncClient, key: str, text: str) -> str:
-        response = await http.post(
-            GROQ_URL,
-            headers={"Authorization": f"Bearer {key}"},
-            json={
-                "model": self.settings.groq_model,
-                "messages": [{"role": "user", "content": text}],
-                "response_format": {"type": "json_object"},
-            },
-        )
+        body = {
+            "model": self.settings.groq_model,
+            "messages": [{"role": "user", "content": text}],
+            "response_format": {"type": "json_object"},
+        }
+        if self.settings.groq_model.startswith("openai/gpt-oss"):
+            # gpt-oss defaults to medium effort. Low halved judge latency on the labelled cases,
+            # stayed correct and used fewer of the free tier's tokens per minute.
+            body["reasoning_effort"] = "low"
+        response = await http.post(GROQ_URL, headers={"Authorization": f"Bearer {key}"}, json=body)
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"]
 

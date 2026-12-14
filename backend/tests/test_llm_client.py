@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 import respx
@@ -29,6 +31,19 @@ async def test_groq_success():
     assert await client.generate_json(prompt="p", schema=SCHEMA) == {"ok": True}
     assert (client.last_provider, client.last_attempts) == ("groq", 1)
     assert not gemini.called
+
+
+@respx.mock
+async def test_gpt_oss_requests_low_reasoning_effort():
+    groq = respx.post(GROQ_URL).mock(return_value=groq_reply('{"ok": true}'))
+    gpt_oss = Settings(groq_api_key="groq-key", gemini_api_key="gemini-key", groq_model="openai/gpt-oss-120b", gemini_model="m")
+
+    await GroqGeminiClient(gpt_oss).generate_json(prompt="p", schema=SCHEMA)
+    await GroqGeminiClient(SETTINGS).generate_json(prompt="p", schema=SCHEMA)
+
+    first, second = (json.loads(call.request.content) for call in groq.calls)
+    assert first["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in second
 
 
 @respx.mock
