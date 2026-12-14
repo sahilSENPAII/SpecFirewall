@@ -19,13 +19,13 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 | Phase 3 · AST engine and judge | `POST /verify-diff` and the orchestrator are on `main` in `81c96bb`; since `790c9d2` its database calls run in the threadpool. The shared diff parser and the real `calls_schema` checks (`required_call`, `raw_sql`, `schema_break`) are on `main` in `9307d07`; `diff_imports` and the Tier 2 judge passed live import and semantic checks. `POST /waiver` now sets a run to `OVERRIDDEN` once every blocking ADR page is waived. |
 | Phase 2 · TWG and ADR compiler | The Tier 2 compiler and `POST /compile-adr` are on `main` in `a907712`: verbatim quote validation, SHA-256 caching, `GoverningRule`-shaped rules in `compiled_rules_json` as `{"rules": [...]}`, and `503` "llm unavailable" without a partial write. A local run against Groq compiled ADR-001 to ADR-005 into 12 rules with no rejected quotes, and on Render ADR-002 compiled to 1 Tier 1 and 2 Tier 2 rules on 2026-12-11 (Gate 1). The Tier 1 compiler is on `main` in `84df977` and emits `required_call`, `raw_sql` and `schema_break` for supported explicit ADR clauses. Since `00d0df8` the upsert never overwrites a higher `confluence_version`, the same body under a newer version advances without the model, and the token check accepts several Forge apps (`FORGE_APP_IDS`) with per-app route scopes (`FORGE_ROUTE_SCOPES`). The Confluence trigger is on `main` in `2d6afbc` and installed in `anurag-dev`. Render trusts the site app (`FORGE_APP_IDS`, the site installation ARIs and `FORGE_ROUTE_SCOPES`), for `/compile-adr` and, since 2026-12-12, the Phase 4 routes; the PAYARCH smoke test passed with stored versions 1 and 2. Both TWG queries passed via the PAY-2 panel. All five PAYARCH ADRs are compiled. |
 | Phase 4 · Agents and MCP | The contract builder and `POST /contract` are on `main` in `45a4169`: a deterministic markdown contract, a `governing_rules_json` snapshot of the compiled rules and a stored `preflight_contracts` row that `POST /verify-diff` then uses. The read endpoints `GET /contract/{issue_key}/latest`, `GET /runs` and `GET /compliance/summary` are on `main` in `69f4360`, with migration `004` (run filter index) applied to the Neon test branch and verified on shared Neon. The `rovo:agent` with the `list-blocked-prs` and `summarize-adr-compliance` actions and the `rovo:mcp` module with the `preflight-check-patch` and `request-adr-waiver` tools are in `forge-site-app` in `20906bc`, with `app.rovo` metadata and the Jira scopes `read:jira-work` and `write:jira-work`. They are deployed to `sahil-dev` and installed on Jira on `one-atlas-zhii`, with tools exposed and the site app's `FORGE_ROUTE_SCOPES` widened on Render. The agent actions in Rovo chat and `preflight-check-patch` from Claude Code on `PAY-2` passed live checks on 2026-12-12. Both MCP reads passed on PAY-2. The connector and streaming handler are implemented. Live PAY-5 delivery and persistence verified. |
-| Phases 5–6 | The Control Tower Jira global page and Judge Simulator are in `forge-site-app` in `13f6e12`, deployed to anurag-dev 3.0.0 and to `sahil-dev` 2.1.0, where the Overview and all three Judge Simulator examples passed live checks on 2026-12-13. The Bitbucket PR verification comment trigger is in `forge-app` in `abc6151`, the offline Tier 1 benchmark in `cf2efed`, and the Devpost draft and demo script in `f3e906a`. Sahil verified the PR #1 comment on sahil-dev 3.4.0. Required enforcement and live waiver QA remain pending. See the task split for owners, dependencies, and gates. |
+| Phases 5–6 | The Control Tower Jira global page and Judge Simulator are in `forge-site-app` in `13f6e12`, deployed to anurag-dev 3.0.0 and to `sahil-dev` 2.1.0, where the Overview and all three Judge Simulator examples passed live checks on 2026-12-13. The Bitbucket PR verification comment trigger is in `forge-app` in `abc6151`, the offline Tier 1 benchmark in `cf2efed`, and the Devpost draft and demo script in `f3e906a`. Sahil verified the PR #1 comment on sahil-dev 3.4.0. Required rejection, approval and corrected PASS passed on the disposable fork. Live denial remains untested. See the task split for owners, dependencies, and gates. |
 
 ## In progress
 
-Anurag · Phase 2 · Local claim for forge-site-app/src/confluence/adr_trigger.js and test/adr_trigger.test.js. Measure Gate 2 phases and record Gate 2 and 3 results in the handoff.
+Anurag · Phase 2 · Timing instrumentation deployed. Gate 2 remains open after V8 and V9. See December 15 measurements below.
 
-Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in e6995d4. Site 4.7.0 and PAY-2 checklist verified.
+Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in 1210a30. PAY-2 checklist verified and the subsequent timing deployment succeeded.
 
 Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
 
@@ -43,23 +43,37 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Owner | Phase | Next work |
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
-| Anurag | 1, 5 | Live denial needs a non-admin non-owner and fresh blocked run. Confirm Render revision before Gate 3 retest. |
-| Sahil | 2, 5–6 | Confirm the 13-item checklist on `PAY-2` once Render runs `712b078` (which includes `8215fb1`), then compare repeated live Tier 2 timings with Anurag to close Gate 3. QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
+| Anurag | 1, 5 | Gate 3 timing verified on Render 1478250. Keep denial covered by tests unless a free non-admin non-owner is available. |
+| Sahil | 2, 5–6 | Review the pre-handler delay with Anurag. PAY-2 checklist and live Gate 3 results recorded below. QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Anurag · Technical integration and Gate 2 diagnostics
+
+- Reconciled local QA evidence and both logs with origin/main 1478250. Trigger 61bafb5 in forge-site-app/src/confluence/adr_trigger.js and test/adr_trigger.test.js deployed to SpecFirewall Site anurag-dev only. Forge lint clean. Packaging initially exhausted memory, then succeeded with reduced Node memory settings. No workspace install changes.
+- Regression on Node 24 with node --test --experimental-test-module-mocks passed 40 site and 9 workspace tests. Site suite repeated after rebase. Python pytest -q backend/tests with isolated loopback PostgreSQL 17 and mocked models passed 186 with one deprecation warning, no skips. Temporary server stopped. git diff --check passed.
+- PAYARCH smoke page 4096001, matching publication and Forge timestamps, all durations in ms. Neon visibility is measured from publication by polling. Last old and first new observations bound visibility, not exact commit times.
+
+| Version | Before handler | Labels | Page | Prepare | Remote | Handler total | Neon last old / first new |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| V8 | 3069 | 321 | 197 | 1 | 1289 | 1808 | 4551 / 5568 |
+| V9 | 3263 | 259 | 120 | 0 | 689 | 1068 | 3846 / 4224 |
+
+- V9 restored the original text and hash prefix 96e8b1363e. The smoke page has no architecture requirements. Gate 2 remains open. In both samples the interval before entry alone exceeded 3000 ms. Cross-service timestamps cannot isolate queueing, startup or clock skew. Optimizing the handler alone cannot guarantee this target. Anurag and Sahil to review event delivery evidence before further changes. Preserve the label guard and the original end-to-end target.
+- Gate 3 passed the measured 18 seeded violations on the confirmed Render 1478250 deployment. See the 27-run evidence below. Sahil owns QA B. Keep the disposable fork until recording is complete.
 
 ### 2026-12-15 IST · Anurag · Gate 2 timing and Gate 3 live verification
 
 - Render 1478250 confirmed by Anurag. Neon read-only aggregate for 27 PAY-2 MCP run IDs on one contract confirmed 23 BLOCKED and 4 PASS, all Tier 2 OK. Stored latency min 675, median 1049, max 1611 ms. All 18 labelled violation fixtures covered, plus synchronous payments and two controls, with six cases repeated. Four runs also had rejected citations routed to review. Gate 3 timing passed for these fixtures. The 13 displayed items retain 22 underlying rules. Sahil can use these results alongside his separate offline benchmark.
 - Gate 2 remains open. PAYARCH smoke page 4096001 V4/V6/V7 elapsed from Confluence version creation to Forge completion 5687/3882/3475 ms. Neon first observed the changes at 7273/4291/3421 ms respectively. Polling gives upper bounds, and updated_at is transaction start, not commit time. V7 restored original body hash prefix 96e8b1363e. No attribution to event delivery alone yet.
-- Local anurag b43bc43 adds startedAt and elapsed label, page, preparation, remote and total milliseconds to successful Confluence trigger logs, with three tests. Node 24 site 40/40 and workspace 9/9 passed. Forge lint clean with host Node warning. No deployment of this change. Anurag to coordinate divergent docs histories, deploy site only when authorized and time a fresh smoke edit. Compare startedAt against the matching version timestamp. Sahil to flag any parallel trigger deployments before retest.
+- Local anurag 61bafb5 adds startedAt and elapsed label, page, preparation, remote and total milliseconds to successful Confluence trigger logs, with three tests. Node 24 site 40/40 and workspace 9/9 passed. Forge lint clean with host Node warning. No deployment of this change. Anurag to coordinate divergent docs histories, deploy site only when authorized and time a fresh smoke edit. Compare startedAt against the matching version timestamp. Sahil to flag any parallel trigger deployments before retest.
 
 ### 2026-12-15 IST · Anurag · Phases 2–6 · Site deployment and QA evidence
 
 - Site tests 37 passed. Forge lint clean. Set PREFERRED_OWNER_TEAMS to Payments Platform and deployed forge-site-app 4.7.0 to anurag-dev with 8c8ecc8 and dfc04eb. Anurag reported a manual Render deploy after 231edf9. Health returned ok. Exact deployed revision unconfirmed.
 - PAY-2 regenerated via panel. MCP read fc1bbd9a shows five Payments Platform owner entries and 13 checklist items. Its 13 page-specific quotations match the distinct set from 22 entries in 6a52a737. This checks display only. No direct database count.
-- shared/release_qa.md e6995d4 records demo-repo-qa Required rejection, Jira admin waiver and accepted merge, then independent PASS and merge. Two waivers, verified chain. Live non-admin denial and Gate 2 timing outstanding.
+- shared/release_qa.md 1210a30 records demo-repo-qa Required rejection, Jira admin waiver and accepted merge, then independent PASS and merge. Two waivers, verified chain. Live non-admin denial and Gate 2 timing outstanding.
 - Anurag to coordinate integration with origin/main 1478250 and check Render includes 712b078 before repeated timings with Sahil. Gate 3 remains open. Sahil owns QA B and submission.
 
 ### 2026-12-15 IST · Sahil · Phase 3 Gate 3 Tier 2 latency
