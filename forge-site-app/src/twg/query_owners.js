@@ -18,6 +18,7 @@ export async function queryAdrOwners(pageIds, cloudId) {
   const queryKey = process.env.TWG_ADR_OWNERS_QUERY_KEY;
   if (!queryKey) throw new Error("TWG_ADR_OWNERS_QUERY_KEY is not set; see shared/teamwork_graph.md");
   if (!cloudId) throw new Error("A cloud ID is required to build page ARIs");
+  const preferred = (process.env.PREFERRED_OWNER_TEAMS ?? "").split(",").map(name => name.trim().toLowerCase()).filter(Boolean);
   const owners = {};
   for (const id of pageIds) {
     const rows = await requestTeamworkGraph(QUERY, {
@@ -28,7 +29,8 @@ export async function queryAdrOwners(pageIds, cloudId) {
     const role = row.owner?.data ? "owner" : "author";
     const user = row[role].data;
     const teams = (row[`${role}_teams`]?.nodes ?? []).map(team => team.data?.displayName).filter(Boolean);
-    owners[id] = { account_id: user.accountId, display_name: user.name, team: teams.sort()[0] ?? "" };
+    const team = preferred.map(name => teams.find(team => team.toLowerCase() === name)).find(Boolean) ?? teams.sort()[0] ?? "";
+    owners[id] = { account_id: user.accountId, display_name: user.name, team };
   }
   return owners;
 }

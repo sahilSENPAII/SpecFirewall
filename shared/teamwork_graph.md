@@ -4,7 +4,7 @@ The site app (`forge-site-app`) reads Teamwork Graph through `src/twg/client.js`
 
 ## ADR owner query
 
-The query runs once per page. It returns the page owner and author, each with their teams. The code uses the owner and falls back to the author. The team is the first team by `displayName`. A page with no owner or author is left out of the map.
+The query runs once per page. It returns the page owner and author, each with their teams. The code uses the owner and falls back to the author. The team is the first team by `displayName`, unless `PREFERRED_OWNER_TEAMS` picks one (see below). A page with no owner or author is left out of the map.
 
 Cypher:
 
@@ -48,6 +48,16 @@ forge variables set --environment production TWG_ADR_OWNERS_QUERY_KEY <query-key
 ```
 
 `queryAdrOwners` throws when the variable is unset.
+
+## Preferred owner team
+
+A user can belong to several teams, and the first by name is not always the one a contract should show. Set `PREFERRED_OWNER_TEAMS` to a comma-separated list of team display names, matched without regard to case:
+
+```sh
+forge variables set --environment sahil-dev PREFERRED_OWNER_TEAMS "Payments Platform,Checkout"
+```
+
+When the owner, or the author used in its place, belongs to a listed team, the contract shows the first listed team they belong to. Otherwise it keeps the first team by `displayName`. Unset, nothing changes. Redeploy the environment after setting it.
 
 ## Scopes
 

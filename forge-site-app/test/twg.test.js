@@ -84,3 +84,17 @@ test("owner map uses the owner, falls back to the author and omits pages missing
   assert.doesNotMatch(query, /\bid data\b/);
   assert.deepEqual(variables, { queryKey: "key-1", queryParams: { pageAri: "ari:cloud:confluence:cloud-9:page/1" }, after: null });
 });
+
+test("preferred owner teams pick the first listed team the owner belongs to, else the first by name", async () => {
+  requestTeamworkGraph.mock.mockImplementation(() => page([row({ owner: user("a1", "Ana"), owner_teams: teams("Payments Platform", "AWS Support", "Core") })]));
+  const teamFor = async preferred => {
+    if (preferred === undefined) delete process.env.PREFERRED_OWNER_TEAMS;
+    else process.env.PREFERRED_OWNER_TEAMS = preferred;
+    return (await queryAdrOwners(["1"], "cloud-9"))[1].team;
+  };
+  assert.equal(await teamFor(" payments platform "), "Payments Platform");
+  assert.equal(await teamFor("Core, Payments Platform"), "Core");
+  assert.equal(await teamFor("Search,Web"), "AWS Support");
+  assert.equal(await teamFor(undefined), "AWS Support");
+  delete process.env.PREFERRED_OWNER_TEAMS;
+});
