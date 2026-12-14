@@ -23,7 +23,7 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
-Anurag · Phase 5–6 · Batch A integrated locally. Pass A enforcement evidence pending.
+Anurag · Phase 5–6 · Batch A on main. Pass A enforcement evidence pending.
 
 Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
 
@@ -49,7 +49,7 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ### 2026-12-15 IST · Anurag · Phases 2, 4–6 · Pass A and local integration
 
-- Integrated Sahil's Query 2 fix 6ba5c2b and contract display change 8215fb1. INVALID_ARI fallback retained. Architecture and Mermaid diagram e249433, README, Judge Setup and shared/release_qa.md 6145bc7. Local fast-forward only. No PR, push or deployment.
+- Integrated Sahil's Query 2 fix 6ba5c2b and contract display change 8215fb1. INVALID_ARI fallback retained. Architecture and Mermaid diagram e249433, README, Judge Setup and shared/release_qa.md 6145bc7. Direct fast-forward to main through 55242ab. Architecture review changes include explicit Tier 1 outage behavior, both contract callers, SHA caching and hash-chained waivers. Revised diagram preview pending. No PR or deployment performed by Anurag.
 - A1 functional PASS. ADR-002 V1 to V2 and restored V3. PAY-2 d914a3dc and PAY-5 39ee3241 matched on five ADRs, five owner entries and 22 rule entries. Neon DNS prevented three-second timing proof. Gate 3 remains open.
 - npm test in forge-app 9 passed and forge-site-app 36 passed. Isolated uv pytest -q backend/tests 160 passed, 25 database skips. git diff --cached --check passed. Bitbucket git ls-remote and read-only clone worked. Source 7ed5330b9d0e vs main dee11fc1f86a. Offline ADR-002 check found the missing guard at payments.ts:11 and cleared it with a synthetic prior call. Duplicate-quote helper smoke passed.
 - Anurag to verify site deployment and refreshed checklist after approval, then confirm PR and disposable target with Sahil for A2–A4. Retain sahil-dev as sole Bitbucket installation. Sahil to confirm Render revision, team display, latency comparison and Pass B. No live merge, waiver or corrected SHA verified.
