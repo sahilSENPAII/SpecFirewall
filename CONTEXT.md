@@ -42,10 +42,14 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
 | Anurag | 1, 5 | Git read access restored. Confirm browser access and a disposable target before testing Required and waivers. |
-| Sahil | 2, 5–6 | Create a demo team such as Payments Platform so owners do not show "AWS Support". QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. |
+| Sahil | 2, 5–6 | Create the Payments Platform team, set `PREFERRED_OWNER_TEAMS` on `sahil-dev`, redeploy, and check `PAY-2` contracts for the team, all five owners and the 13-item checklist. Compare Tier 2 latency with Anurag (shared HTTP client and Groq reasoning effort in `backend/app/llm/client.py`). QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Sahil · Phases 2 and 4 owner query, contract display and preferred owner team
+
+`6ba5c2b` stops `queryAdrOwners` selecting node ids, because Teamwork Graph can return a team id as a bare UUID where the schema promises an ARI, which failed the whole response intermittently (Anurag's `Value annotated with @ARI did not contain valid ARI` on `anurag-dev`); the ids were never used. `8215fb1` makes the contract show one rule per cited ADR sentence in the ADR sections and the checklist, since Tier 1 and Tier 2 often compile the same sentence, while `governing_rules_json` keeps every rule; on the 22 current `PAY-2` rules the checklist drops to 13 items. 36 site tests and 185 backend tests on the Neon test branch passed on top of `c392af4`, and `forge-site-app` is deployed to `sahil-dev` with both. Not yet checked live: repeated Generate contract runs and the 13-item checklist after Render deploys `8215fb1`. `8c8ecc8` adds the optional `PREFERRED_OWNER_TEAMS` Forge variable: a comma-separated list of team display names, matched without regard to case, from which the contract shows the first team the owner (or author) belongs to; with no match or no variable it keeps the first team by name. 37 site tests pass and `forge lint` is clean for `sahil-dev`; it is documented in `shared/teamwork_graph.md` and not deployed or set anywhere yet. For Anurag: set it on `anurag-dev` once the demo team exists if your contracts should show the same team.
 
 ### 2026-12-15 IST · Anurag · Phases 2, 4–6 · Pass A and local integration
 
