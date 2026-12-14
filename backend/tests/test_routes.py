@@ -687,6 +687,21 @@ def test_contract_snapshots_compiled_rules_and_lists_uncompiled_pages(db, compil
 
 
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_contract_shows_one_item_per_cited_sentence_but_keeps_every_rule(db, compiled_page):
+    tier2 = {**IDEMPOTENCY_RULE, "rule_id": "adr-2-T2-R9", "tier": 2, "rule": "Check the idempotency key first"}
+    page_id = compiled_page(3, [IDEMPOTENCY_RULE, tier2, RETRIES_RULE])
+    payload = {"issue_key": f"TEST-{uuid.uuid4().hex[:8]}", "adr_pages": [adr_page(page_id, "ADR-002")], "owner_map": {}}
+
+    contract = client.post("/contract", json=payload, headers=AUTH).json()
+
+    assert [rule["rule_id"] for rule in contract["governing_rules"]] == ["adr-2-T1-R1", "adr-2-T2-R9", "adr-2-T2-R1"]
+    markdown = contract["contract_markdown"]
+    assert markdown.count(f"> {IDEMPOTENCY_RULE['quote']}") == 1
+    assert "Check the idempotency key first" not in markdown
+    assert markdown.endswith("## Before you open a PR\n\n- [ ] Call verifyIdempotencyKey before the payment gateway (ADR-002)\n")
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
 def test_verify_diff_uses_the_contract_snapshot_after_a_recompile(db, monkeypatch, compiled_page):
     page_id = compiled_page(3, [IDEMPOTENCY_RULE, RETRIES_RULE])
     issue_key = f"TEST-{uuid.uuid4().hex[:8]}"

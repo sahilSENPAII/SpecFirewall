@@ -8,6 +8,14 @@ from psycopg.types.json import Jsonb
 from app.schemas import ContractRequest, ContractResponse
 
 
+def first_per_quote(rules: list[dict]) -> list[dict]:
+    """Show one rule per cited ADR sentence: Tier 1 and Tier 2 often compile the same sentence twice."""
+    shown: dict[str, dict] = {}
+    for rule in rules:
+        shown.setdefault(rule["quote"].strip(), rule)
+    return list(shown.values())
+
+
 def build_contract(conn: psycopg.Connection, payload: ContractRequest) -> ContractResponse:
     """Snapshot the compiled rules of the linked ADRs, render the markdown and store the contract."""
     pages = list({page.page_id: page for page in payload.adr_pages}.values())
@@ -30,7 +38,7 @@ def build_contract(conn: psycopg.Connection, payload: ContractRequest) -> Contra
         owner = payload.owner_map.get(page.page_id)
         owner_text = f"{owner.display_name} ({owner.team})" if owner else "not listed"
         lines += [f"## {page.title}", "", f"[Open in Confluence]({page.url}) · Owner: {owner_text} · Version {versions[page.page_id]}", ""]
-        for rule in rules_by_page[page.page_id]:
+        for rule in first_per_quote(rules_by_page[page.page_id]):
             lines += [f"- **{rule['severity']}** {rule['rule']}", "  > " + rule["quote"].replace("\n", "\n  > ")]
         if not rules_by_page[page.page_id]:
             lines.append("No rules were compiled from this ADR.")
@@ -41,8 +49,7 @@ def build_contract(conn: psycopg.Connection, payload: ContractRequest) -> Contra
     checklist = [
         f"- [ ] {rule['rule']} ({page.title})"
         for page in pages
-        for rule in rules_by_page.get(page.page_id, [])
-        if rule["severity"] == "BLOCK"
+        for rule in first_per_quote([rule for rule in rules_by_page.get(page.page_id, []) if rule["severity"] == "BLOCK"])
     ]
     lines += ["## Before you open a PR", ""] + (checklist or ["No blocking rules apply to this issue."])
     contract_markdown = "\n".join(lines) + "\n"
