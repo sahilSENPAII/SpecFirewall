@@ -1,25 +1,32 @@
 # SpecFirewall
 
-SpecFirewall turns architecture decisions into executable guardrails. Coding agents can check proposed changes over MCP before they are pushed, while Bitbucket can enforce the same rules before merge. Findings are designed to include a verbatim ADR citation and the relevant diff lines.
+SpecFirewall checks proposed code changes against architecture decision records (ADRs) in Confluence. A developer can check a patch from an IDE, a reviewer can inspect citations in Bitbucket, and an ADR owner can approve a documented exception in Jira.
 
-Start with the [judge walkthrough](JUDGE_SETUP.md) to try the PAY-2 demo. Use the [release QA checklist](shared/release_qa.md) for the live Jira and Bitbucket flow. The [collaboration log](CONTEXT.md) tracks deployed versions and work in progress.
+**Try the [five-step judge walkthrough](JUDGE_SETUP.md)** · [Architecture and diagram](ARCHITECTURE.md) · [Release QA Pass A](shared/release_qa.md)
+
+## A payment change from issue to merge
+
+1. A Confluence event compiles [ADR-002](demo-repo/adrs/ADR-002-payment-idempotency.md). It requires an idempotency check before charging a customer.
+2. Jira issue PAY-2 inherits decisions from epic PAY-1. The SpecFirewall panel or Contract Agent saves the applicable rules, versions and owners.
+3. An IDE agent sends a diff through MCP. If a new payment handler skips the check, the finding identifies the file, line, rule and ADR quote. The agent can fix the patch and check again.
+4. Bitbucket independently verifies the pushed commit and updates a PR comment. The Required check reads the stored verdict when someone attempts to merge.
+5. The team can review runs and waiver chain integrity in Jira Control Tower, try a patch in Judge Simulator or ask Rovo for a compliance summary.
+
+## Demo scope
+
+The synthetic [checkout and payments fixture](demo-repo/README.md) covers event publishing and ledger isolation, payment idempotency, parameterized SQL, approved dependencies and synchronous service calls. Use synthetic data only. ADR text and patch excerpts can reach external model providers.
+
+The [offline benchmark](shared/benchmark_results.md) covers 37 Tier 1 cases, including seven known gaps. It does not measure hosted semantic verification. The strict two-second verification target and the full demo-repo waiver and merge sequence remain open in the [handoff](CONTEXT.md).
 
 ## Repository map
 
 | Path | Purpose |
-| --- | --- |
-| `forge-app/` | Bitbucket workspace app for push verification, Required verdict checks and keepalive |
-| `forge-site-app/` | Jira issue panel, Control Tower, Confluence ADR events, Rovo and MCP actions |
-| `backend/` | FastAPI service, verification engine, PostgreSQL migrations and tests |
-| `shared/` | Cross-team API contract and risk-spike tracker |
-| `demo-repo/` | Synthetic checkout/payments fixture for end-to-end demos |
-
-## How verification flows
-
-1. Confluence events send ADR updates to the backend. The compiler saves rules and source quotes by page version.
-2. The Jira panel resolves linked ADRs and generates a preflight contract. The contract preserves the rules used at generation time.
-3. The Bitbucket push check sends the diff to the backend. The Required merge check reads the verdict for that commit SHA.
-4. An authorized approver can waive a blocking ADR from the Jira panel. The backend records the approval in the hash-chained audit log.
+|---|---|
+| [Site app](forge-site-app/manifest.yml) | Jira, Confluence, Teamwork Graph, Rovo, A2A and MCP |
+| [Workspace app](forge-app/manifest.yml) | Bitbucket checks, PR comments, keepalive and emergency audit |
+| [Backend](backend/app/main.py) | FastAPI, rule compilation, verification and persistence |
+| [Migrations](backend/migrations/README.md) | PostgreSQL schema and setup |
+| [Shared contracts](shared/api_contracts.md) | Routes, payloads and enforcement policy |
 
 ## Local setup
 
@@ -51,14 +58,4 @@ npm test
 Pop-Location
 ```
 
-## Engineering rules
-
-- Run deterministic checks before any LLM-based judgment.
-- Accept semantic findings only when their quote is verbatim in the stored ADR and their line range exists in the diff.
-- Surface unverifiable findings as `NEEDS_REVIEW`; do not silently treat them as passes.
-- Keep Tier 1 checks available during LLM outages. An LLM outage alone must not block a merge.
-- Cache verification verdicts by commit SHA so merge checks read the result computed for that commit.
-- Serialize waiver-log writes while extending the hash chain.
-
-See [shared/spike_results.md](shared/spike_results.md) for the Day 1 access checks and [demo-repo/README.md](demo-repo/README.md) for the synthetic fixture boundary.
-
+The GitHub Actions workflow checks HTTP health only. For ownership and integration rules see [AGENTS.md](AGENTS.md) and the [task split](shared/task_split.md).
