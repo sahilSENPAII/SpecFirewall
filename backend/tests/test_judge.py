@@ -89,7 +89,8 @@ async def test_compact_input_preserves_scope_and_exact_evidence(model):
     result = await judge.judge_diff(DIFF, [rule])
     prompt = model.call_args.kwargs["prompt"]
     data = json.loads(prompt.removeprefix(judge.PROMPT))
-    assert data["rules"] == [[rule["rule_id"], quote, None, ["**/*.py"]]]
+    assert data["rules"] == [{"rule_id": rule["rule_id"], "quote": quote, "module_patterns": ["**/*.py"]}]
+    assert any(line.startswith("+6:") for line in data["hunks"][0]["lines"])
     assert len(prompt.encode()) < len((judge.PROMPT + json.dumps({**data, "rules": [rule]})).encode())
     assert result[0]["citation_valid"] is True
     assert result[0]["adr_page_id"] == rule["adr_page_id"]
@@ -101,5 +102,16 @@ async def test_distinct_interpretations_share_no_authority(model):
     result = await judge.judge_diff(DIFF, [RULE, other])
     prompt = model.call_args.kwargs["prompt"]
     data = json.loads(prompt.removeprefix(judge.PROMPT))
-    assert data["rules"] == [[r["rule_id"], r["quote"], r["rule"]] for r in (RULE, other)]
+    assert data["rules"] == [{k: r[k] for k in ("rule_id", "quote", "rule")} for r in (RULE, other)]
     assert [item["severity"] for item in result] == ["BLOCK", "WARN"]
+
+
+async def test_slow_call_logs_metrics_without_patch_or_quote(monkeypatch, caplog):
+    async def slow(self, **kwargs):
+        self.last_latency_ms, self.last_provider, self.last_attempts = 2000, "groq", 1
+        return {"findings": [ITEM]}
+
+    monkeypatch.setattr(judge.GroqGeminiClient, "generate_json", slow)
+    await judge.judge_diff(DIFF, [RULE])
+    assert "provider=groq attempts=1 model_call_ms=2000" in caplog.text
+    assert "charge()" not in caplog.text and RULE["quote"] not in caplog.text
