@@ -12,14 +12,19 @@ export async function onPageEvent(event) {
   const pageId = String(content.id ?? "");
   if (!/^\d+$/.test(pageId)) return;
 
+  // Compare this wall-clock sample with the published version's timestamp.
+  // Separate API reads from the remote call without logging the page body.
+  const startedAt = Date.now();
   try {
     if (!(await hasAdrLabel(pageId))) return;
+    const labelsAt = Date.now();
 
     const response = await api.asApp().requestConfluence(
       route`/wiki/api/v2/pages/${pageId}?body-format=atlas_doc_format`,
     );
     const page = await readConfluence(response, "page lookup");
     if (!page || page.status !== "current") return;
+    const pageAt = Date.now();
 
     const version = page.version?.number;
     if (!Number.isSafeInteger(version) || version < 1 || typeof page.title !== "string"
@@ -38,6 +43,7 @@ export async function onPageEvent(event) {
       body_text: documentText(page.body?.atlas_doc_format?.value),
       owner_account_id: page.ownerId,
     };
+    const remoteAt = Date.now();
     const compiled = await invokeRemote("specfirewall-backend", {
       path: "/compile-adr",
       method: "POST",
@@ -45,7 +51,11 @@ export async function onPageEvent(event) {
       body: JSON.stringify(payload),
     });
     if (!compiled.ok) throw responseError("ADR compilation", compiled.status);
-    console.log(`SpecFirewall compiled or reused ADR page=${pageId} version=${version}`);
+    const finishedAt = Date.now();
+    console.log(`SpecFirewall compiled or reused ADR page=${pageId} version=${version}`
+      + ` startedAt=${new Date(startedAt).toISOString()} labelsMs=${labelsAt - startedAt}`
+      + ` pageMs=${pageAt - labelsAt} prepareMs=${remoteAt - pageAt}`
+      + ` remoteMs=${finishedAt - remoteAt} totalMs=${finishedAt - startedAt}`);
   } catch (error) {
     if (error instanceof RetryableError) {
       console.warn(`SpecFirewall will retry ADR page=${pageId}: ${error.message}`);
