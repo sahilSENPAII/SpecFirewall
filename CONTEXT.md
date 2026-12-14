@@ -23,6 +23,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
+Anurag · Phase 2 · Local claim for forge-site-app/src/confluence/adr_trigger.js and test/adr_trigger.test.js. Measure Gate 2 phases and record Gate 2 and 3 results in the handoff.
+
 Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in e6995d4. Site 4.7.0 and PAY-2 checklist verified.
 
 Anurag owns live verification of Query 1 and panel contract generation. Sahil owns the shared TWG client and Query 2.
