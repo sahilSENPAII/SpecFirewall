@@ -7,6 +7,7 @@ const invokeRemote = mock.fn();
 mock.module("@forge/api", { namedExports: { invokeRemote } });
 const { handler } = await import("../src/control_tower/resolver.js");
 const { examples } = await import("../src/control_tower/examples.js");
+const { groupByQuote } = await import("../src/findings.js");
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -88,4 +89,22 @@ test("each example diff parses and applies to the demo-repo files", () => {
     "adr-003": ["demo-repo/services/checkout/python/checkout.py"],
     compliant: ["demo-repo/services/payments/typescript/payments.ts", "demo-repo/services/checkout/python/checkout.py"],
   });
+});
+
+test("the Judge Simulator shows each cited ADR sentence once per file", () => {
+  const quote = "Build SQL only with bound parameters.";
+  const finding = (rule_id, file, line, text = quote) => ({ rule_id, file, line, quote: text });
+  const first = finding("4096001-T1-R1", "checkout.py", 3);
+  const second = finding("4096001-T2-R1", "checkout.py", 4, ` ${quote}\n`);
+  const other = finding("4096001-T1-R2", "checkout.py", 5, "Log every query.");
+  const elsewhere = finding("4096001-T1-R1", "orders.py", 3);
+  const unquoted = [finding("4096001-T2-R2", "checkout.py", 6, ""), finding("4096001-T2-R3", "checkout.py", 7, "")];
+
+  assert.deepEqual(groupByQuote([first, other, second, elsewhere, ...unquoted]), [
+    { file: "checkout.py", quote, findings: [first, second] },
+    { file: "checkout.py", quote: "Log every query.", findings: [other] },
+    { file: "orders.py", quote, findings: [elsewhere] },
+    { file: "checkout.py", quote: "", findings: [unquoted[0]] },
+    { file: "checkout.py", quote: "", findings: [unquoted[1]] },
+  ]);
 });

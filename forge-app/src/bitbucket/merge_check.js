@@ -3,7 +3,7 @@
 import api, { invokeRemote, route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import { recordEmergencyAllow } from "./break_glass.js";
-import { postVerificationComment } from "./pr_comment_trigger.js";
+import { groupByQuote, postVerificationComment } from "./pr_comment_trigger.js";
 
 const unavailable = "SpecFirewall backend unavailable, retry shortly";
 const pending = "verification pending, wait for the push check or re-push";
@@ -194,14 +194,16 @@ function block(message) {
 }
 
 function formatBlocked(violations) {
-  const findings = violations.filter((finding) => finding?.severity === "BLOCK" && finding.citation_valid !== false);
-  const citations = findings.slice(0, 3).map((finding) => {
-    const reference = [finding.rule_id, finding.adr_page_id && `ADR page ${finding.adr_page_id}`]
+  const groups = groupByQuote(violations.filter((finding) => finding?.severity === "BLOCK" && finding.citation_valid !== false));
+  const citations = groups.slice(0, 3).map(({ quote, findings }) => {
+    const [finding] = findings;
+    const reference = [...findings.map((item) => item.rule_id), finding.adr_page_id && `ADR page ${finding.adr_page_id}`]
       .filter(Boolean).join(", ");
-    const location = finding.file && `${finding.file}${finding.line ? `:${finding.line}` : ""}`;
-    const quote = typeof finding.quote === "string" && finding.quote.trim() ? `“${finding.quote.trim()}”` : "";
-    return [reference, location, quote || finding.message].filter(Boolean).join(" · ").slice(0, 200);
+    const lines = [...new Set(findings.map((item) => item.line).filter(Boolean))].join(", ");
+    const location = finding.file && `${finding.file}${lines ? `:${lines}` : ""}`;
+    const text = typeof quote === "string" && quote.trim() ? `“${quote.trim()}”` : "";
+    return [reference, location, text || finding.message].filter(Boolean).join(" · ").slice(0, 200);
   }).filter(Boolean);
-  const more = findings.length > 3 ? `\n${findings.length - 3} more blocking findings.` : "";
+  const more = groups.length > 3 ? `\n${groups.length - 3} more blocking citations.` : "";
   return ["SpecFirewall blocked this merge.", ...citations].join("\n") + more;
 }

@@ -137,11 +137,38 @@ test("preflight-check-patch posts the diff as mcp_ide and lists violations with 
   assert.equal(result, [
     "SpecFirewall preflight for PAY-2: BLOCKED (run run-1, tier2_status TIER2_UNAVAILABLE)",
     "Violations:",
-    "- services/payments/typescript/payments.ts:8 BLOCK 3112961-T1-R1: createPayment does not call verifyIdempotencyKey.",
-    '  ADR quote: "Every payment handler must verify the idempotency key before charging."',
+    '- ADR quote: "Every payment handler must verify the idempotency key before charging."',
+    "  - services/payments/typescript/payments.ts:8 BLOCK 3112961-T1-R1: createPayment does not call verifyIdempotencyKey.",
     "Needs review (the ADR citation could not be validated):",
-    "- services/payments/typescript/payments.ts:12 WARN 3112961-T2-R1: Retries are unbounded.",
-    '  ADR quote: "Retry at most three times."',
+    '- ADR quote: "Retry at most three times."',
+    "  - services/payments/typescript/payments.ts:12 WARN 3112961-T2-R1: Retries are unbounded.",
+    "Fix the violations above and call preflight-check-patch again before opening a PR.",
+  ].join("\n"));
+});
+
+test("preflight-check-patch shows each cited ADR sentence once per file with every rule and line", async () => {
+  const quote = "The functions createPayment, capturePayment and refundPayment must call verifyIdempotencyKey(request.idempotencyKey) before any call to the payment gateway.";
+  const file = "services/payments/typescript/demo.ts";
+  backendReturns(json({
+    run_id: "run-3", status: "BLOCKED", tier2_status: "OK", latency_ms: 900, needs_review: [],
+    violations: [
+      { ...VIOLATION, file, line: 1, quote },
+      { ...VIOLATION, file, line: 5, rule_id: "3112961-T1-R2", message: "Retries are unbounded.", quote: "Retry at most three times." },
+      { ...VIOLATION, file, line: 2, rule_id: "3112961-T2-R1", message: "Calls gateway.charge without calling verifyIdempotencyKey first.", quote: ` ${quote}\n` },
+      { ...VIOLATION, file: "services/payments/typescript/refund.ts", line: 3, quote },
+    ],
+  }));
+
+  assert.equal(await preflightCheckPatch({ issue_key: "PAY-2", unified_diff: "diff" }), [
+    "SpecFirewall preflight for PAY-2: BLOCKED (run run-3, tier2_status OK)",
+    "Violations:",
+    `- ADR quote: "${quote}"`,
+    `  - ${file}:1 BLOCK 3112961-T1-R1: createPayment does not call verifyIdempotencyKey.`,
+    `  - ${file}:2 BLOCK 3112961-T2-R1: Calls gateway.charge without calling verifyIdempotencyKey first.`,
+    '- ADR quote: "Retry at most three times."',
+    `  - ${file}:5 BLOCK 3112961-T1-R2: Retries are unbounded.`,
+    `- ADR quote: "${quote}"`,
+    "  - services/payments/typescript/refund.ts:3 BLOCK 3112961-T1-R1: createPayment does not call verifyIdempotencyKey.",
     "Fix the violations above and call preflight-check-patch again before opening a PR.",
   ].join("\n"));
 });

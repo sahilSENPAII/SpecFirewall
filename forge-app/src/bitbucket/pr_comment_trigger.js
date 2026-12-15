@@ -47,13 +47,26 @@ async function buildBody(pr) {
 }
 
 function table(findings) {
-  const rows = findings.map((finding) => {
+  const rows = groupByQuote(findings).flatMap((group) => group.findings.map((finding, index) => {
     const location = `${finding.file ?? ""}${finding.line ? `:${finding.line}` : ""}`;
-    const quote = cell(finding.quote);
-    return `| ${location ? `\`${cell(location)}\`` : ""} | ${cell(finding.rule_id)} | ${cell(finding.message)} | ${
-      quote ? `"${quote}"` : ""} |`;
-  });
-  return ["| Location | Rule | Message | ADR quote |", "|---|---|---|---|", ...rows].join("\n");
+    const quote = index ? "" : cell(group.quote);
+    return `| ${quote ? `"${quote}"` : ""} | ${location ? `\`${cell(location)}\`` : ""} | ${cell(finding.rule_id)} | ${
+      cell(finding.message)} |`;
+  }));
+  return ["| ADR quote | Location | Rule | Message |", "|---|---|---|---|", ...rows].join("\n");
+}
+
+/** Findings grouped by file and cited ADR sentence, so a sentence flagged by Tier 1 and Tier 2 shows once. */
+export function groupByQuote(findings) {
+  const groups = new Map();
+  for (const [index, finding] of findings.entries()) {
+    const quote = String(finding.quote ?? "").replace(/\s+/g, " ").trim();
+    // A finding without a quote stays on its own.
+    const key = quote ? `${finding.file}\n${quote}` : index;
+    if (!groups.has(key)) groups.set(key, { file: finding.file, quote: finding.quote, findings: [] });
+    groups.get(key).findings.push(finding);
+  }
+  return [...groups.values()];
 }
 
 function cell(text) {

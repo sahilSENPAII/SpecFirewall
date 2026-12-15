@@ -2,6 +2,7 @@
 
 import api, { route } from "@forge/api";
 import { callBackend } from "../backend.js";
+import { groupByQuote } from "../findings.js";
 
 export async function preflightCheckPatch(payload) {
   const { data: run, error } = await callBackend("/verify-diff", {
@@ -11,8 +12,8 @@ export async function preflightCheckPatch(payload) {
   });
   if (error) return `SpecFirewall could not check the patch: ${error}.`;
   const lines = [`SpecFirewall preflight for ${payload.issue_key}: ${run.status} (run ${run.run_id}, tier2_status ${run.tier2_status})`];
-  if (run.violations.length) lines.push("Violations:", ...run.violations.map(finding));
-  if (run.needs_review.length) lines.push("Needs review (the ADR citation could not be validated):", ...run.needs_review.map(finding));
+  if (run.violations.length) lines.push("Violations:", ...groupByQuote(run.violations).map(citation));
+  if (run.needs_review.length) lines.push("Needs review (the ADR citation could not be validated):", ...groupByQuote(run.needs_review).map(citation));
   lines.push(run.violations.length || run.needs_review.length
     ? "Fix the violations above and call preflight-check-patch again before opening a PR."
     : "No ADR violations found. You can open the PR.");
@@ -49,6 +50,7 @@ export async function requestAdrWaiver(payload) {
   return `waiver requested, pending owner approval. The comment mentions no one because no ADR owner was found (${error ?? `the latest contract for ${issueKey} lists no owner for ADR page ${adrPageId}`}).`;
 }
 
-function finding(item) {
-  return `- ${item.file}:${item.line} ${item.severity} ${item.rule_id}: ${item.message}\n  ADR quote: "${item.quote}"`;
+function citation({ quote, findings }) {
+  const items = findings.map((item) => `  - ${item.file}:${item.line} ${item.severity} ${item.rule_id}: ${item.message}`);
+  return [`- ADR quote: "${quote}"`, ...items].join("\n");
 }

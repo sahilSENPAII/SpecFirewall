@@ -55,12 +55,27 @@ test("BLOCKED lists citations, needs review items, the owner mention and the wai
   assert.equal(path, "/2.0/repositories/{w}/{r}/pullrequests/7/comments");
   assert.equal(invokeRemote.mock.calls.at(-2).arguments[1].path, `/verdict/${source}`);
   assert.match(raw, /\*\*Verdict: BLOCKED\*\* for commit `aaaaaaaaaaaa`/);
-  assert.match(raw, /\| `services\/checkout\/app.py:12` \| 3112961-T1-R1 \| Checkout imports payments.ledger. \| "Checkout must not \\\| import the ledger." \|/);
+  assert.match(raw, /\| "Checkout must not \\\| import the ledger." \| `services\/checkout\/app.py:12` \| 3112961-T1-R1 \| Checkout imports payments.ledger. \|/);
   assert.match(raw, /#### Needs review[\s\S]*\| `api.ts:3` \| 4096001-T2-R1 \|/);
   assert.match(raw, /- ADR page 3112961: @\{557058:owner\}/);
   assert.match(raw, /- ADR page 4096001: owner not listed/);
   assert.match(raw, /\[PAY-2\]\(https:\/\/example.atlassian.net\/browse\/PAY-2\)/);
   assert.equal(kvs.get("pr-comment:r:7"), 99);
+});
+
+test("each cited ADR sentence shows once per file above every rule and line that cites it", async () => {
+  const again = { ...blockFinding, rule_id: "3112961-T2-R1", line: 14, message: "Ledger is imported again.", quote: ` ${blockFinding.quote}\n` };
+  const other = { ...blockFinding, rule_id: "3112961-T1-R2", line: 20, message: "Checkout writes the ledger.", quote: "Checkout must not write ledger rows." };
+  const worker = { ...blockFinding, file: "services/checkout/worker.py", line: 3 };
+  backend({ run_id: runId, status: "BLOCKED", violations: [blockFinding, other, worker, again] });
+  await postVerificationComment(event);
+  const rows = comments[0].raw.split("\n").filter((line) => line.startsWith("| ") && !line.startsWith("| ADR quote"));
+  assert.deepEqual(rows, [
+    '| "Checkout must not \\| import the ledger." | `services/checkout/app.py:12` | 3112961-T1-R1 | Checkout imports payments.ledger. |',
+    "|  | `services/checkout/app.py:14` | 3112961-T2-R1 | Ledger is imported again. |",
+    '| "Checkout must not write ledger rows." | `services/checkout/app.py:20` | 3112961-T1-R2 | Checkout writes the ledger. |',
+    '| "Checkout must not \\| import the ledger." | `services/checkout/worker.py:3` | 3112961-T1-R1 | Checkout imports payments.ledger. |',
+  ]);
 });
 
 test("NEEDS_REVIEW shows only the needs review section", async () => {

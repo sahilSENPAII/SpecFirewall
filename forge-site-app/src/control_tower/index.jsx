@@ -21,6 +21,7 @@ import ForgeReconciler, {
 } from "@forge/react";
 import { invoke } from "@forge/bridge";
 import { age } from "../age.js";
+import { groupByQuote } from "../findings.js";
 import { examples } from "./examples.js";
 
 const windows = [7, 30, 90].map((days) => ({ label: `Last ${days} days`, value: days }));
@@ -172,11 +173,13 @@ function Overview() {
   );
 }
 
-const Finding = ({ finding, appearance }) => (
-  <SectionMessage appearance={appearance} title={`${finding.file}:${finding.line} · ${finding.severity} ${finding.rule_id}`}>
+const Citation = ({ group, appearance }) => (
+  <SectionMessage appearance={appearance} title={group.file}>
     <Stack space="space.100">
-      <Text>{finding.message}</Text>
-      <Text as="em">{`"${finding.quote}"`}</Text>
+      <Text as="em">{`"${group.quote}"`}</Text>
+      {group.findings.map((finding, index) => (
+        <Text key={index}>{`Line ${finding.line} · ${finding.severity} ${finding.rule_id}: ${finding.message}`}</Text>
+      ))}
     </Stack>
   </SectionMessage>
 );
@@ -198,12 +201,12 @@ function CheckResult({ result }) {
       </Inline>
       {run.violations.length === 0 && run.needs_review.length === 0 && <Text>No ADR violations found.</Text>}
       {run.violations.length > 0 && <Heading as="h3" size="small">Violations</Heading>}
-      {run.violations.map((finding, index) => (
-        <Finding key={index} finding={finding} appearance={finding.severity === "BLOCK" ? "error" : "warning"} />
+      {groupByQuote(run.violations).map((group, index) => (
+        <Citation key={index} group={group} appearance={group.findings.some((finding) => finding.severity === "BLOCK") ? "error" : "warning"} />
       ))}
       {run.needs_review.length > 0 && <Heading as="h3" size="small">Needs review (the ADR citation could not be validated)</Heading>}
-      {run.needs_review.map((finding, index) => (
-        <Finding key={index} finding={finding} appearance="discovery" />
+      {groupByQuote(run.needs_review).map((group, index) => (
+        <Citation key={index} group={group} appearance="discovery" />
       ))}
     </Stack>
   );
