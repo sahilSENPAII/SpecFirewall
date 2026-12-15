@@ -23,6 +23,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
+Anurag · Phase 6 · JUDGE_SETUP.md hosted walkthrough and production access instructions. Sahil retains sharing and judge accounts. Anurag confirmed Render live after manual deployment (SHA unconfirmed).
+
 Anurag · Phase 2 · Timing instrumentation deployed. Gate 2 remains open after V8 and V9. See December 15 measurements below.
 
 Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in 1210a30. PAY-2 checklist verified and the subsequent timing deployment succeeded.
