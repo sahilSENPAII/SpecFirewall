@@ -49,6 +49,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Anurag · Phase 6 site deployment and production review
+
+- Deployed forge-site-app from b9e870e to anurag-dev after Forge lint. Live MCP get-preflight-contract returned PAY-2 contract c73ae0e5. Node 24 tests passed (43 site, 11 Bitbucket). Backend pytest tests/test_routes.py -k "production_installs or forge_" passed 26 with DATABASE_URL empty.
+- Reviewed 379d789 and shared/api_contracts.md. App and configured route checks remain. Runs and contracts still share storage across sites. Recommend keeping broad production admission off and explicitly admitting approved synthetic test installs. Render and sharing unchanged in this session.
+- Anurag to check Render deployment and installation IDs manually. Sahil to coordinate a separate Bitbucket test workspace and links. Use demo-repo-qa for scene 5 and return the stored result on duplicates. Gate 2 missed end to end. Retain the handler timings.
+
 ### 2026-12-15 IST · Sahil · Production 2.1.0, plan end date and skill test
 
 - Both apps are deployed to production at 2.1.0 from `80388ad` (11 and 43 tests pass, lint clean). Production has no installations yet.
