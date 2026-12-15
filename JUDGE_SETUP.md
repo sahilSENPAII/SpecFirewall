@@ -26,7 +26,7 @@ Your site has none of our ADRs, issues or repository. Without them, the issue pa
 
 ## Path B: Use the hosted demo
 
-Use the hosted synthetic demo on one-atlas-zhii. You need an Atlassian account that the team has invited to the site, with access to [PAY-2](https://one-atlas-zhii.atlassian.net/browse/PAY-2), its parent PAY-1 and the PAYARCH pages. To request access, send the email address of your Atlassian account to `[TBD: team contact]`. The team invites that account to one-atlas-zhii with Jira and Confluence access. To see the merge gate as well, also ask for access to the one-atlas-zhii Bitbucket workspace. Judges who only follow this walkthrough get Jira and Confluence access only. The two patch checks save verification runs. They require no repository changes, approval or merge.
+Use the hosted synthetic demo on one-atlas-zhii. You need an Atlassian account that the team has invited to the site, with access to [PAY-2](https://one-atlas-zhii.atlassian.net/browse/PAY-2), its parent PAY-1 and the PAYARCH pages. To request access, send the email address of your Atlassian account to the contact email in our Devpost submission. The team invites that account to one-atlas-zhii with Jira and Confluence access. To see the merge gate as well, also ask for access to the one-atlas-zhii Bitbucket workspace. Judges who only follow this walkthrough get Jira and Confluence access only. The two patch checks save verification runs. They require no repository changes, approval or merge.
 
 ## 1. Connect the Forge MCP tools
 

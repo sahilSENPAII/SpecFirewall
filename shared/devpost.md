@@ -9,6 +9,7 @@ Codegeist 2026, Apps for Software Teams category. Owner: Sahil. Phase 6 draft.
 - **[TBD: ...]** marks a value we do not have yet: the installation links and the demo video URL.
 - Pending at the time of writing: the installation links, which need the production rollout. Once `FORGE_ALLOW_PRODUCTION_INSTALLS` is on, update the sentence on allowlisted installation IDs in How we built it.
 - The submission form needs, per the [official rules](https://codegeist2026.devpost.com/rules): a public YouTube video under five minutes with no third-party trademarks or copyrighted music, an installation link, setup instructions for a judge's environment, a text description, how the project meets the technology requirement, and the category and bonus prizes with a write-up for each bonus.
+- Put the team contact email for judge access in the submission's testing instructions. `JUDGE_SETUP.md` Path B refers judges to it and does not list an address.
 - Gate 2 is written up as not met end to end, as recorded in `shared/release_qa.md`. `CONTEXT.md` notes that this wording waits on Anurag's agreement.
 
 ---
