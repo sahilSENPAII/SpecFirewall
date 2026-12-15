@@ -49,6 +49,16 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-16 IST · Sahil · Pre-freeze review fixes and production test site
+
+- `8826638`: `/verify-diff` returned PASS for added code outside a valid hunk (wrong `@@` counts, no hunk header, pasted code), and form feeds or U+2028 in a line could hide code from the gate. It now returns `422` with the reason and stores nothing. New error case in `shared/api_contracts.md`, for Anurag to confirm. **Render needs a redeploy from this commit or later.**
+- `f4673bf`: Jira leaves `fields` out when an issue has no parent, so the issue panel, both MCP read tools and the Contract Agent failed on such issues. Seen live on production 2.1.0. The MCP read tools also hid Forge's first-use consent prompt. The Rovo agent now has both read actions, which is Atlassian's workaround for consent that does not persist. The waiver panel reads the 100 newest runs instead of 20. **The site app needs a redeploy to production, sahil-dev and anurag-dev.**
+- `bda7fdf`: demo script, Devpost draft, judge guide and README updated. Scene 5 uses demo-repo-qa. Checks to rehearse are marked [CHECK] in `shared/demo_script.md`.
+- Tests: backend 199, site 46, Bitbucket 11, all passing. Forge lint clean on both apps.
+- Production test site specfirewall-dev: site app 2.1.0 on Jira `95c05234-f1dc-4cec-81f2-dcc6858d3657` and Confluence `120099ae-6125-41d8-b7e0-451991a5c2e2`, issue SFT-1, ADR page 2097153 linked to it, MCP exposure on for both entries. The backend returns 401 until both IDs are in `FORGE_INSTALLATION_IDS`. After that, edit the ADR page once so it compiles, then generate the contract.
+- Open: the manifest has no `app.compatibility` block, which Atlassian requires for an app in several products. Developers report MCP exposure failing without it. Check that an MCP client lists the production tools on specfirewall-dev before deciding, because adding the block can change installations and their IDs.
+- Open: the Bitbucket production install needs a separate workspace. one-atlas-zhii is Sahil's one free demo site, so Anurag was asked to run `forge site provision`. Also open: whether `FORGE_ALLOW_PRODUCTION_INSTALLS` is on for judging (Jan 5 to Feb 3). Allowlist only until then.
+
 ### 2026-12-15 IST · Sahil · App sharing on and billing banner check
 
 - `b9e870e` adds `PRIVACY.md`. Both apps are set to "Sharing with anyone" in the developer console: company "SpecFirewall (Codegeist 2026 team)", support at the GitHub issues page, privacy policy `PRIVACY.md`, no terms, stores personal data Yes. The site app has one installation link for Jira and Confluence, and the Bitbucket app has one link for Bitbucket. Both install production 2.1.0. The links are kept out of the repo until Anurag agrees that judges' installs may share the demo data. Regenerate them from each app's Distribution page. Neither link has been tried, and the backend rejects production installations until `FORGE_ALLOW_PRODUCTION_INSTALLS` is on.
