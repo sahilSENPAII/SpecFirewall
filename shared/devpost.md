@@ -1,13 +1,14 @@
 # SpecFirewall: Devpost draft
 
-Codegeist 2026, Software Teams category. Owner: Sahil. Phase 6 draft.
+Codegeist 2026, Apps for Software Teams category. Owner: Sahil. Phase 6 draft.
 
 ## Notes for editors (delete before submitting)
 
 - Sources: `CONTEXT.md`, `shared/release_qa.md` (Pass A and Pass B), `shared/benchmark_results.md`, `shared/spike_results.md`, `JUDGE_SETUP.md` and `ARCHITECTURE.md` on `origin/main` at `c05640f`. Every claim below is recorded there as built and verified, unless it is marked **[PENDING]**.
 - **[PENDING]** marks a part that is built but not yet checked live, or not yet built. Before submitting, either verify it and remove the tag or cut the sentence.
 - **[TBD: ...]** marks a value we do not have yet: the installation links and the demo video URL.
-- Pending at the time of writing: the waiver refusal for a non-owner (covered by automated tests only) and the production deploy that the installation links need.
+- Pending at the time of writing: the installation links, which need the production rollout. Once `FORGE_ALLOW_PRODUCTION_INSTALLS` is on, update the sentence on allowlisted installation IDs in How we built it.
+- The submission form needs, per the [official rules](https://codegeist2026.devpost.com/rules): a public YouTube video under five minutes with no third-party trademarks or copyrighted music, an installation link, setup instructions for a judge's environment, a text description, how the project meets the technology requirement, and the category and bonus prizes with a write-up for each bonus.
 - Gate 2 is written up as not met end to end, as recorded in `shared/release_qa.md`. `CONTEXT.md` notes that this wording waits on Anurag's agreement.
 
 ---
@@ -27,7 +28,7 @@ SpecFirewall turns ADR pages in Confluence into rules and checks code changes ag
 3. **A merge gate in Bitbucket.** A Forge merge check computes a verdict when code is pushed to a pull request and keeps one SpecFirewall comment on the pull request up to date. The comment gives each finding's file, line, rule and exact ADR quote, the ADR owner and a pointer to the waiver panel on the Jira issue. A Required merge check reads the cached verdict for the source commit and blocks the merge on `BLOCKED` or `NEEDS_REVIEW`. We verified the gate on `demo-repo-qa`, a private fork of the demo repository.
 4. **Rovo and Jira.** A Rovo agent answers questions such as "Which pull requests are blocked right now?" and "How did we do on ADR compliance this week?". The SpecFirewall Control Tower, a Jira global page, shows block rate, `NEEDS_REVIEW` and `TIER2_UNAVAILABLE` rates, latency percentiles, top violated ADRs and rules, blocked pull requests and recent runs, and confirms that the waiver audit chain is intact. Its Judge Simulator tab runs any diff against an issue's ADRs and shows the verdict with citations.
 
-Waivers are approved only by the ADR owner (or a Jira administrator) in the SpecFirewall Jira issue panel, and each approved waiver is appended to a hash-chained audit log. **[PENDING: approval by a Jira administrator passed live; the refusal for a non-owner is covered by automated tests only.]**
+Waivers are approved only by the ADR owner (or a Jira administrator) in the SpecFirewall Jira issue panel, and each approved waiver is appended to a hash-chained audit log. Approval by a Jira administrator passed live; the refusal for anyone else is covered by automated tests.
 
 A Rovo agent connector, the SpecFirewall Contract Agent, builds a preflight contract for a Jira issue: the ADRs that govern it, their owners, every rule with its quote, and a checklist of blocking rules. Assigning the disposable issue `PAY-5` to the agent saved a new contract with the ADRs it inherits from its parent `PAY-1`.
 
@@ -92,6 +93,26 @@ Both apps reach the backend through a Forge Remote with `invokeRemote`. The back
 - More Tier 1 rule kinds and languages beyond Python and TypeScript.
 - A Marketplace listing.
 
+## Technology requirement
+
+SpecFirewall is built entirely as two Forge apps, and it integrates with five of the listed products and capabilities:
+
+- **Jira:** the Control Tower global page, the issue panel for contracts and waivers, and waiver request comments.
+- **Confluence:** a trigger that compiles ADR pages when they are created, edited or labelled.
+- **Bitbucket:** merge checks on push and on merge, and a pull request comment.
+- **Rovo:** a Rovo agent with two actions, MCP tools through `rovo:mcp`, and an assignable agent connector.
+- **Teamwork Graph:** two persisted queries for issue-to-ADR links and ADR owners.
+
+The backend runs on Render and is called through Forge Remote.
+
+## Bonus prizes
+
+**Best Agents (Rovo and assignable agents).** The site app has a `rovo:agent` with the actions `list-blocked-prs` and `summarize-adr-compliance`, which answer questions about blocked pull requests and ADR compliance in Rovo chat. It also has a `rovo:agentConnector`, the SpecFirewall Contract Agent, which can be assigned to a Jira work item. Assigning `PAY-5` to it saved a preflight contract with the ADRs inherited from `PAY-1`.
+
+**Best app with Atlassian MCP.** A `rovo:mcp` module exposes four tools through Atlassian's MCP server: `get-governing-adrs`, `get-preflight-contract`, `preflight-check-patch` and `request-adr-waiver`. From Claude Code on `PAY-2`, a patch without the idempotency check came back `BLOCKED` with the rule and the exact ADR-002 quote. A waiver request posted a Jira comment mentioning the ADR owner, and the fixed patch came back `PASS`. The coding agent checks the same rules the merge gate enforces, before a pull request exists.
+
+**Best apps with Teamwork Graph integration.** SpecFirewall consumes the Teamwork Graph API through two persisted queries run by key from the deployed site app. One finds the ADR pages linked to a Jira issue and its parent; the other finds the owner and team of each ADR page. The owners go into the preflight contract, the pull request comment and waiver requests, so a violation goes to the person who owns the decision.
+
 ## Built with
 
 Atlassian Forge (Bitbucket merge checks, Confluence triggers, Jira global page and issue panel, UI Kit, Rovo agent, Rovo MCP, Rovo agent connector, Forge Remote, Forge storage), Teamwork Graph, Node.js, Python, FastAPI, tree-sitter, PostgreSQL, Neon, Render, Groq, Gemini.
@@ -101,4 +122,4 @@ Atlassian Forge (Bitbucket merge checks, Confluence triggers, Jira global page a
 - Repository: https://github.com/sahilSENPAII/SpecFirewall
 - Installation links: [TBD: site app and Bitbucket app installation links]
 - Demo video: [TBD: video URL]
-- Judge setup guide: `JUDGE_SETUP.md` in the repository
+- Judge setup guide: https://github.com/sahilSENPAII/SpecFirewall/blob/main/JUDGE_SETUP.md
