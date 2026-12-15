@@ -51,7 +51,7 @@ async def contract_for_issue(params, token, conn, api_base):
             return response.json()
 
         issue = await read(f"/rest/api/3/issue/{key}", fields="parent")
-        parent = (issue["fields"].get("parent") or {}).get("key")
+        parent = ((issue.get("fields") or {}).get("parent") or {}).get("key")
         pages = {}
         accounts = {}
         for issue_key in dict.fromkeys(filter(None, (key, parent))):

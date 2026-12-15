@@ -20,7 +20,9 @@ export async function getGoverningAdrs(payload, context) {
       `Linked ADRs for ${scope}`,
       ...adr_pages.map(page => `- ${page.title} (page ${page.page_id}, version ${page.version}) ${page.url}`),
     ].join("\n");
-  } catch {
+  } catch (error) {
+    // Forge turns this error into the consent prompt, so it must reach the platform.
+    if (error.name === "NEEDS_AUTHENTICATION_ERR") throw error;
     return `Could not read all Jira or Confluence links for ${key}. Check access and retry.`;
   }
 }
@@ -37,7 +39,8 @@ export async function getPreflightContract(payload) {
       return "The backend returned an incomplete or mismatched contract.";
     }
     return `Saved contract ${data.contract_id} for ${key} (${data.created_at})\n\n${data.contract_markdown}`;
-  } catch {
+  } catch (error) {
+    if (error.name === "NEEDS_AUTHENTICATION_ERR") throw error;
     return `Could not load the contract for ${key}. Check Jira access and retry.`;
   }
 }

@@ -11,7 +11,7 @@ async function load(context) {
   await readIssue(key);
   const [contract, runs, links] = await Promise.all([
     callBackend(`/contract/${key}/latest`),
-    callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "20" })}`),
+    callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "100" })}`),
     queryLinkedAdrs(key, context.cloudId).catch(error => {
       console.warn("ADR lookup failed", error.name, error.statusCode ?? "unknown");
       return null;
@@ -28,7 +28,7 @@ async function approve({ context, payload }) {
   if (!accountId || typeof reason !== "string" || !reason.trim() || reason.length > 1000) {
     return { error: "An authenticated approver and a reason of up to 1,000 characters are required." };
   }
-  const { data: runs } = await callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "20" })}`);
+  const { data: runs } = await callBackend(`/runs?${new URLSearchParams({ issue_key: key, limit: "100" })}`);
   const run = runs?.find(row => row.run_id === runId && row.jira_issue_key === key);
   if (run?.source !== "bitbucket_pr" || !/^[a-f0-9]{40}$/i.test(run.commit_sha ?? "")) {
     return { error: "Select a recent Bitbucket run for this issue." };

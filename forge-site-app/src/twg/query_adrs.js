@@ -16,7 +16,7 @@ export async function readIssue(key) {
   const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=parent`);
   if (!response.ok) throw new Error("Issue lookup failed");
   const issue = await response.json();
-  if (issue.key !== key || !issue.fields) throw new Error("Unexpected issue");
+  if (issue.key !== key) throw new Error("Unexpected issue");
   return issue;
 }
 
@@ -80,7 +80,8 @@ export async function queryLinkedAdrs(issueKey, cloudId) {
     if (!response.ok) throw new Error("Site lookup failed");
     origin = new URL((await response.json()).baseUrl).origin;
   }
-  const parent = issue.fields.parent;
+  // Jira leaves fields out when the issue has no parent.
+  const parent = issue.fields?.parent;
   const ids = new Set();
   for (const item of [issue, parent].filter(item => item?.key)) {
     for (const link of await readLinks(client, item, cloudId, origin)) {

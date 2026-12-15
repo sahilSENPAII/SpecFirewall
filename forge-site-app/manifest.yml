@@ -61,6 +61,8 @@ modules:
         which live in Confluence, on code changes, and blocks pull requests that violate them.
         Use list-blocked-prs to show which pull requests are blocked and by which ADR pages, and
         summarize-adr-compliance for compliance numbers over a number of days.
+        Use get-governing-adrs to list the ADRs linked to a Jira issue and get-preflight-contract to
+        read its saved contract.
         Report only what the actions return; never invent ADRs, violations or waivers.
         Waivers are approved only by the ADR owner in the SpecFirewall Jira issue panel.
       conversationStarters:
@@ -69,6 +71,8 @@ modules:
       actions:
         - list-blocked-prs
         - summarize-adr-compliance
+        - get-governing-adrs
+        - get-preflight-contract
   rovo:mcp:
     - key: specfirewall-mcp
       name: SpecFirewall

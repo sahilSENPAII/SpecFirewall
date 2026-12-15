@@ -67,6 +67,16 @@ test("issue and parent links are deduplicated and filtered by origin, label and 
   assert.equal(requestConfluence.mock.callCount(), 7);
 });
 
+test("an issue without a parent has no fields in Jira's response", async () => {
+  const { fields, ...alone } = issue;
+  requestJira.mock.mockImplementation(path => Response.json(path.endsWith("remotelink") ? [link(site + "/wiki/pages/7")] : alone));
+  requestConfluence.mock.mockImplementation(path => path.endsWith("/labels")
+    ? Response.json({ results: [{ name: "adr" }] })
+    : Response.json({ status: "current", id: "7", title: "ADR-7", version: { number: 2 } }));
+  assert.match(await getGoverningAdrs(input), /Linked ADRs for PAY-2\n- ADR-7/);
+  assert.ok((await getPreflightContract(input)).endsWith(contract.contract_markdown));
+});
+
 test("no visible links yields an explicit empty result", async () => {
   requestJira.mock.mockImplementation(path => Response.json(path.endsWith("remotelink") ? [] : issue));
   assert.match(await getGoverningAdrs(input), /No accessible/);
@@ -121,5 +131,14 @@ test("missing contract and unavailable backend are distinct", async () => {
   for (const status of [404, 503]) {
     invokeRemote.mock.mockImplementation(() => new Response(null, { status }));
     assert.match(await getPreflightContract(input), status === 404 ? /No saved contract/ : /503/);
+  }
+});
+
+test("a missing user consent reaches the platform", async () => {
+  requestJira.mock.mockImplementation(() => {
+    throw Object.assign(new Error("Authentication Required"), { name: "NEEDS_AUTHENTICATION_ERR" });
+  });
+  for (const fn of [getGoverningAdrs, getPreflightContract]) {
+    await assert.rejects(fn(input), { name: "NEEDS_AUTHENTICATION_ERR" });
   }
 });
