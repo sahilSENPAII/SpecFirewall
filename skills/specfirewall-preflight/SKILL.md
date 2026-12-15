@@ -25,15 +25,15 @@ The tools are `get-governing-adrs`, `get-preflight-contract`, `preflight-check-p
    - `get-governing-adrs` with `issue_key` lists the ADR pages linked to the issue and its parent, with page ID, version and URL.
    - `get-preflight-contract` with `issue_key` returns the saved contract and checklist. If it reports no saved contract, ask the user to generate one in the SpecFirewall panel on the Jira issue.
 
-   Write the change so it satisfies every rule in the contract.
+   If the ADR versions in the contract differ from those `get-governing-adrs` lists, ask the user to regenerate the contract. Write the change so it satisfies every rule in the contract.
 3. After making changes, build a unified diff of the files you changed against the base branch:
    ```
-   git diff $(git merge-base origin/main HEAD) -- <changed files>
+   git diff $(git merge-base <base branch> HEAD) -- <changed files>
    ```
    Run `git add -N <file>` first for new files so they appear in the diff.
 4. Call `preflight-check-patch` with `issue_key` and `unified_diff` (the diff text). The first line gives the status, the run ID and `tier2_status`. Findings are grouped under each ADR quote, one per `file:line` with severity, rule ID and message.
 5. Act on the result:
-   - `PASS`: no blocking violation. Fix or report any listed `WARN` findings, then the pull request can be opened.
+   - `PASS`: no blocking violation. Fix or report any listed `WARN` findings, and report any contract rule the change does not clearly meet. Then the pull request can be opened.
    - `BLOCKED`: change each cited `file:line` so the code satisfies the quoted ADR sentence. Rebuild the diff and call `preflight-check-patch` again. Repeat until `PASS`.
    - `NEEDS_REVIEW`: a model citation could not be validated. Report the items to the user. Do not reword code, split the diff or leave files out to make them go away.
    - `tier2_status` `TIER2_UNAVAILABLE`: the model checks did not run, and the status comes from the deterministic checks alone. Tell the user.
