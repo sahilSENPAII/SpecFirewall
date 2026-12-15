@@ -60,7 +60,7 @@ Sign off only after all required outcomes are observed. Track Gate 3 latency aga
 
 # Release QA Pass B
 
-**Owner — Sahil · Status — Rovo Chat and Simulator passed · MCP OAuth covered by earlier evidence · Cold start not testable · request-adr-waiver pending live**
+**Owner — Sahil · Status — Rovo Chat and Simulator passed · MCP OAuth covered by earlier evidence · Cold start not testable · request-adr-waiver passed live**
 
 Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it on December 15 IST on one-atlas-zhii with the sahil-dev site app (SpecFirewall Site). Same rules as Pass A: synthetic data only, PASS, FAIL or BLOCKED with evidence, and no credentials or tokens.
 
@@ -76,7 +76,7 @@ Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it o
 ## B3 · MCP OAuth
 
 - [x] Covered by earlier evidence and not re-run in this pass. See the evidence log.
-- [ ] Run request-adr-waiver live. It posts a Jira comment. Rehearse it on PAY-2 before recording scene 6b.
+- [x] Run request-adr-waiver live. It posts a Jira comment. Rehearse it on PAY-2 before recording scene 6b.
 
 ## Evidence log
 
@@ -92,7 +92,8 @@ Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it o
 | B3 MCP OAuth spike | Dec 7 | | rovo:mcp spike | PASS | Claude Code called a Forge tool after the admin tools toggle, OAuth and consent |
 | B3 preflight-check-patch | Dec 12 | PAY-2 | Claude Code | BLOCKED then PASS | Sahil's MCP preflight run |
 | B3 MCP reads and preflight | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS · median 1049 ms · max 1611 ms | Anurag's runs. All 18 seeded violations correct. |
-| B3 request-adr-waiver | | PAY-2 | | Pending live | Not run yet. Rehearse before scene 6b. |
+| B3 preflight-check-patch | Dec 15 17:35 | PAY-2 | anurag-dev / run 11ad7530 | BLOCKED · Tier 2 OK | Claude Code via Forge MCP. 3112961-T1-R1 at demo.ts:1 and 3112961-T2-R1 at demo.ts:2, same ADR-002 quote. The external client lists only the anurag-dev tools. |
+| B3 request-adr-waiver | Dec 15 17:35 | PAY-2 | anurag-dev / run 11ad7530 · page 3112961 | PASS · pending owner approval | Jira comment 84900 mentions the ADR owner with the run, page and reason. Nothing waived. Leave it unapproved. |
 | Gate 3 timing | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS | Same 27 MCP preflight runs |
 | Gate 2 timing | | ADR edit | V8, V9 instrumented | Not met end to end | Handler 1.1–1.8 s after event delivery. Publish to stored rules 3.5–5.7 s over five samples. 3.1–3.3 s passed before Forge started the handler in V8 and V9. Details in CONTEXT.md. |
 
@@ -102,4 +103,4 @@ Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it o
 - Rovo "Blocked PRs" lists PR 1 once per commit. PR IDs are not scoped by repository.
 - The Simulator selector is narrow until an example loads.
 
-Sign off Pass B only after request-adr-waiver runs live. Record the cold start item as not testable unless a real cold start is observed.
+request-adr-waiver ran live on Dec 15, so Pass B is signed off. Record the cold start item as not testable unless a real cold start is observed.
