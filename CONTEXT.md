@@ -49,6 +49,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · Agent skill and judge account requests
+
+- `5568914` adds an open-source agent skill at `skills/specfirewall-preflight/SKILL.md`, for the MCP bonus. It tells a coding agent to read the governing ADRs and contract, run `preflight-check-patch` on its diff, fix BLOCKED citations until PASS, report NEEDS_REVIEW, and ask for a waiver only when the user decides. Linked from the Devpost MCP write-up and the README. Not yet tried in a client.
+- `80388ad`: in `JUDGE_SETUP.md` Path B, judges send their Atlassian account email to `[TBD: team contact]`, and the team invites them to one-atlas-zhii with Jira and Confluence access, plus Bitbucket if they want the merge gate. The site runs Atlassian Demo plans (Jira and Confluence Enterprise Demo, Bitbucket Premium Demo) with seat caps far above our needs, so free-plan seat limits don't apply. The end date of the Demo plans was not checked.
+- Video: scene 5 uses a fresh demo-repo PR, so PR #1 stays unchanged. We still need to agree with Anurag whether scene 5 merges into demo-repo or demo-repo-qa.
+
 ### 2026-12-15 IST · Sahil · Simulator width and Devpost rules check
 
 - The Judge Simulator form now fills the tab width from the start. Deployed to `sahil-dev` as site app 3.10.0 and checked live. The grouped findings from `e066eba` are live on `sahil-dev` too (`forge-app` 3.6.0, site 3.9.0): the ADR-003 example shows one box with three rule lines. anurag-dev and production do not have these yet.
