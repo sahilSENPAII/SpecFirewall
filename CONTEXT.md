@@ -49,6 +49,11 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · App sharing on and billing banner check
+
+- `b9e870e` adds `PRIVACY.md`. Both apps are set to "Sharing with anyone" in the developer console: company "SpecFirewall (Codegeist 2026 team)", support at the GitHub issues page, privacy policy `PRIVACY.md`, no terms, stores personal data Yes. The site app has one installation link for Jira and Confluence, and the Bitbucket app has one link for Bitbucket. Both install production 2.1.0. The links are kept out of the repo until Anurag agrees that judges' installs may share the demo data. Regenerate them from each app's Distribution page. Neither link has been tried, and the backend rejects production installations until `FORGE_ALLOW_PRODUCTION_INSTALLS` is on.
+- "Payment details needed" appears on the specfirewall-dev developer site plans (before Jan 6, 2027) and on the Forge App Hosting account (before Jan 2, 2027). Every line is estimated at USD 0.00 and no card is on file. Atlassian's Forge billing docs say there is no enforcement while usage stays within the free allowance. It was not seen on a one-atlas-zhii page. Do not add a card.
+
 ### 2026-12-15 IST · Anurag · Phase 6 hosted judge walkthrough verified
 
 - JUDGE_SETUP.md 9ab9964 documents shared storage and the hosted anurag-dev environment. PAY-2 MCP checks using both guide diffs returned BLOCKED bc4100ca and PASS 18c15caa with Tier 2 OK. The fix returns the stored payment on retry.
