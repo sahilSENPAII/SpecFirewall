@@ -44,10 +44,17 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
 | Anurag | 1, 5 | Gate 3 timing verified on Render 1478250. Keep denial covered by tests unless a free non-admin non-owner is available. |
-| Sahil | 2, 5–6 | Review the pre-handler delay with Anurag. PAY-2 checklist and live Gate 3 results recorded below. QA pass B, then the demo video and `shared/devpost.md` before the Dec 18 freeze, and the Marketplace submission. Cleanup after QA: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
+| Sahil | 2, 5–6 | Proposed reporting Gate 2 as not met end to end, with the handler and pre-handler split. QA pass B recorded in `4ae8073`; `request-adr-waiver` still needs a live run on PAY-2 before recording scene 6b. Production deploy of both apps for the judges' installation link (see the log). Then the demo video and `shared/devpost.md` before the Dec 18 freeze. Judge accounts for the hosted demo. Cleanup after recording: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Sahil · QA pass B, regression and installation link
+
+- QA pass B is in `shared/release_qa.md` in `4ae8073`. Rovo chat matched the Control Tower, and all three Judge Simulator examples passed on `sahil-dev`. Cold start was not testable because the keepalive keeps Render warm. MCP OAuth is covered by the Dec 7 spike, the Dec 12 Claude Code run and Anurag's MCP reads and 27 runs. `request-adr-waiver` has not run live yet.
+- Regression on `befb3d3`: backend 186 passed, 0 skipped, against the Neon test branch; site 40/40; `forge-app` 9/9; `forge lint` clean for `forge-app`. Site app 3.7.0 (with `61bafb5`) is deployed to `sahil-dev`, and both installations are up to date. A standalone `forge lint` in `forge-site-app` reports `SYSTEM_USER_CHANGE_RULE` against its default environment, so the first production deploy will need that approval.
+- Gate 2: Sahil proposed reporting it as not met end to end. The handler takes 1.1–1.8 s. Publish to stored rules took 3.5–5.7 s over five samples, and 3.1–3.3 s passed before Forge started the handler in V8 and V9. This waits on Anurag's agreement.
+- The Codegeist 2026 rules require an installation link that judges can install in their own test environment. Forge creates that link only for an app deployed to production, and nothing is on production yet. A Marketplace listing is optional (bonus only), takes about a week to review, and stops a site app from being shared by link. Blocker: `verify_forge_invocation_token` accepts only the installation IDs listed in `FORGE_INSTALLATION_IDS`, so a judge's new installation would get `401`. Anurag and Sahil need to agree how the backend admits production installations before deploying. The production variables and the Teamwork Graph query keys on production also need a live check.
 
 ### 2026-12-15 IST · Anurag · Technical integration and Gate 2 diagnostics
 
