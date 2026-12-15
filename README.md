@@ -8,7 +8,7 @@ SpecFirewall checks proposed code changes against architecture decision records 
 
 1. A Confluence event compiles [ADR-002](demo-repo/adrs/ADR-002-payment-idempotency.md). It requires an idempotency check before charging a customer.
 2. Jira issue PAY-2 inherits decisions from epic PAY-1. The SpecFirewall panel or Contract Agent saves the applicable rules, versions and owners.
-3. An IDE agent sends a diff through MCP. If a new payment handler skips the check, the finding identifies the file, line, rule and ADR quote. The agent can fix the patch and check again.
+3. An IDE agent sends a diff through MCP. If a new payment handler skips the check, the finding identifies the file, line, rule and ADR quote. The agent can fix the patch and check again. The [agent skill](https://github.com/sahilSENPAII/SpecFirewall/blob/main/skills/specfirewall-preflight/SKILL.md) sets up this loop in Claude Code and other agents.
 4. Bitbucket independently verifies the pushed commit and updates a PR comment. The Required check reads the stored verdict when someone attempts to merge.
 5. The team can review runs and waiver chain integrity in Jira Control Tower, try a patch in Judge Simulator or ask Rovo for a compliance summary.
 
