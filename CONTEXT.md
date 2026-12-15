@@ -49,6 +49,14 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · Installation link prep and blocked PR fix
+
+- `379d789`: with `FORGE_ALLOW_PRODUCTION_INSTALLS=true`, the backend accepts any installation of an allowed app whose token has `app.environment.type` `PRODUCTION`. Development installations still need `FORGE_INSTALLATION_IDS`. The app ID and route scope checks are unchanged. The flag is off by default, so Render behaves as before until Anurag sets it. Production has no Forge variables yet; the site app needs `TWG_ADR_LINKS_QUERY_KEY`, `TWG_ADR_OWNERS_QUERY_KEY` and `PREFERRED_OWNER_TEAMS`.
+- `5c801e6`: the Rovo blocked PR action and the Control Tower now share `blockedPrRuns` in `forge-site-app/src/backend.js`, which lists each PR once and only when its latest run is `BLOCKED`. The merge check now sends `pr_id` as `{workspace}/{repository}#{id}`; older runs keep the bare ID. `shared/api_contracts.md` notes the new format. Both Forge apps need a redeploy, and Render does not.
+- `3b43721`: `JUDGE_SETUP.md` has Path A (install from the links, with placeholders) and Path B (the hosted demo). Requirements found: Teamwork Graph scopes need an org admin to install, Rovo needs Standard or higher, Required merge checks need Bitbucket Premium, and the Free plans allow 10 Jira and Confluence users and 5 Bitbucket users.
+- Open: the backend does not separate data by site. Runs and contracts are keyed by issue key, and compiled ADRs by page ID, so judges' installations share the demo's data and can collide on issue keys. The external MCP client lists only the anurag-dev tools for this app.
+- Checks on `5c801e6`: backend 191 passed against the Neon test branch, site 41/41, `forge-app` 9/9, and `forge lint` is clean for `sahil-dev`.
+
 ### 2026-12-15 IST · Sahil · QA pass B, regression and installation link
 
 - QA pass B is in `shared/release_qa.md` in `4ae8073`. Rovo chat matched the Control Tower, and all three Judge Simulator examples passed on `sahil-dev`. Cold start was not testable because the keepalive keeps Render warm. MCP OAuth is covered by the Dec 7 spike, the Dec 12 Claude Code run and Anurag's MCP reads and 27 runs. `request-adr-waiver` has not run live yet.
