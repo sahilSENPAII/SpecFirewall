@@ -1,6 +1,32 @@
 # Judge Setup Guide
 
-Use the hosted synthetic demo on one-atlas-zhii. You need a team-provided account with access to [PAY-2](https://one-atlas-zhii.atlassian.net/browse/PAY-2), its parent PAY-1 and the PAYARCH pages. The two patch checks save verification runs. They require no repository changes, approval or merge.
+Choose a path. Path A installs SpecFirewall on your own test site. Path B uses our hosted synthetic demo and covers the full walkthrough below.
+
+## Path A: Install on your own test site
+
+Install both apps from these links:
+
+- SpecFirewall Site (Jira and Confluence): `[TBD: site app installation link]`
+- SpecFirewall (Bitbucket): `[TBD: Bitbucket app installation link]`
+
+You need:
+
+- A Jira and Confluence Cloud site where you are an organization admin. Only an organization admin can grant the Teamwork Graph scopes. Without them, Generate contract fails.
+- Rovo activated on the site for the SpecFirewall Rovo agent. Atlassian does not include Rovo in Free plans. `[TBD: whether the MCP tools need Rovo]`
+- A Bitbucket workspace where you are an admin. Enable custom merge checks in the workspace settings. On Bitbucket Free, the checks only warn. Blocking a merge requires a Required check, which needs Premium.
+- **Connected apps → SpecFirewall Site → Tools → Expose tools to MCP-compatible apps** turned on for your site. External MCP clients cannot see the tools until then.
+- `[TBD: how the team admits a new installation to the backend]`. Until then, compilation, contracts and patch checks return a backend error.
+
+Your site has none of our ADRs, issues or repository. Without them, the issue panel shows "No accessible ADR links loaded." and `get-governing-adrs` reports no ADR pages. Create one ADR to see the flow:
+
+1. In Confluence, create a page with one rule, such as "Every payment handler must call verifyIdempotencyKey before calling the gateway." Add the label `adr` and publish. Publishing a labelled page or adding the label sends the page for compilation.
+2. In Jira, open an issue and use **Link → Web link** to add the page URL. SpecFirewall reads links on the issue and its parent. It keeps only current pages on the same site that carry the `adr` label and that you can view.
+3. Open **SpecFirewall** in the issue. Check that the page appears under **Linked ADRs**. Select **Generate contract** and expect "Preflight contract saved."
+4. Connect the MCP tools as in section 1, then follow sections 2 to 5 with your issue key. Findings depend on the rules compiled from your page.
+
+## Path B: Use the hosted demo
+
+Use the hosted synthetic demo on one-atlas-zhii. You need a team-provided account with access to [PAY-2](https://one-atlas-zhii.atlassian.net/browse/PAY-2), its parent PAY-1 and the PAYARCH pages. To request one, `[TBD: how to request a demo account]`. The two patch checks save verification runs. They require no repository changes, approval or merge.
 
 ## 1. Connect the Forge MCP tools
 
@@ -10,7 +36,7 @@ Use the existing SpecFirewall connection if present. Otherwise add this remote M
 https://mcp.atlassian.com/forge/04183d0e-bf9b-4a62-86fb-4d71213978b4
 ```
 
-Confirm all four tools below appear. Clients may replace hyphens with underscores and append an environment suffix. Select anurag-dev for this walkthrough. If tools are missing, ask the site admin to check **Connected apps → SpecFirewall Site → Tools → Expose tools to MCP-compatible apps** and the active app version.
+Confirm all four tools below appear. Clients may replace hyphens with underscores and append an environment suffix. Select `[TBD: environment]` for this walkthrough. If tools are missing, ask the site admin to check **Connected apps → SpecFirewall Site → Tools → Expose tools to MCP-compatible apps** and the active app version.
 
 ## 2. Find the governing decisions
 
