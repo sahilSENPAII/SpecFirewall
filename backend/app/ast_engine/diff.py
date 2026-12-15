@@ -24,15 +24,21 @@ class FileDiff:
 
 
 def parse(unified_diff: str) -> list[FileDiff]:
+    """Raise ValueError when added code sits outside a valid hunk, so unchecked code never passes."""
+    if unified_diff.strip() and not re.search(r"^(diff |--- |\+\+\+ |Binary files )", unified_diff, re.MULTILINE):
+        raise ValueError("not a unified diff")
     files: list[FileDiff] = []
     old_path = ""
     old_left = new_left = 0
-    for line in unified_diff.splitlines():
+    # Not splitlines(): it also splits on form feeds and U+2028, which git counts as part of the line.
+    for line in re.split(r"\r?\n", unified_diff):
         # Inside a hunk the header counts decide what a line is, so a removed "-- comment" is never a file header.
         if old_left > 0 or new_left > 0:
             if line.startswith("\\"):
                 continue
             tag, text = line[:1], line[1:]
+            if tag not in ("", " ", "+", "-"):
+                raise ValueError("a hunk is shorter than its @@ header says")
             if tag != "+":
                 old_left -= 1
             if tag != "-":
@@ -54,4 +60,6 @@ def parse(unified_diff: str) -> list[FileDiff]:
         elif files and (match := HUNK_HEADER.match(line)):
             old_left, new_left = int(match[1] or 1), int(match[3] or 1)
             files[-1].hunks.append(Hunk(int(match[2])))
+        elif line.startswith("+"):
+            raise ValueError("an added line is outside the hunk its @@ header describes")
     return files

@@ -121,6 +121,11 @@ test("summarize-adr-compliance defaults to 7 days and handles no runs", async ()
   assert.equal(result.summary, "0 verification runs in the last 7 days, 0% blocked.\nTop ADR: none. Waiver chain valid: no.");
 });
 
+test("preflight-check-patch explains a rejected diff", async () => {
+  backendReturns(json({ detail: "invalid unified diff: not a unified diff" }, 422));
+  assert.equal(await preflightCheckPatch({ issue_key: "PAY-2", unified_diff: "x" }), "SpecFirewall could not check the patch: invalid unified diff: not a unified diff.");
+});
+
 test("preflight-check-patch posts the diff as mcp_ide and lists violations with quotes", async () => {
   backendReturns(json({
     run_id: "run-1", status: "BLOCKED", tier2_status: "TIER2_UNAVAILABLE", latency_ms: 700,

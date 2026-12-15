@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.a2a import contract_builder
 from app.ast_engine import orchestrator
+from app.ast_engine.diff import parse
 from app.core.config import settings
 from app.core.forge_auth import verify_forge_invocation_token
 from app.db.waiver_chain import append_waiver, verify_chain
@@ -162,6 +163,10 @@ def get_latest_contract(issue_key: str, conn: psycopg.Connection = Depends(get_c
 
 @router.post("/verify-diff", tags=["verification"])
 async def verify_diff(payload: VerifyDiffRequest, conn: psycopg.Connection = Depends(get_conn)) -> VerificationResponse:
+    try:
+        parse(payload.unified_diff)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"invalid unified diff: {exc}") from None
     return await orchestrator.verify_diff(conn, payload)
 
 

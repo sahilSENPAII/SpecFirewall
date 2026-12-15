@@ -50,6 +50,8 @@ Request: `issue_key`, `source` (`mcp_ide`, `bitbucket_pr`, or `judge_sim`), `uni
 
 Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), `violations[]`, `needs_review[]`, `tier2_status`, `latency_ms`.
 
+Errors: `422` with `{"detail": "invalid unified diff: ..."}` when added code sits outside a valid hunk or the text is not a unified diff, so unchecked code never gets a `PASS`; nothing is stored. `422` when a field is missing.
+
 ### Tier 2 model outage
 
 - If Groq and Gemini both fail (`LLMUnavailable`), Tier 1 checks still run and still block on their own violations.
@@ -147,3 +149,4 @@ The Jira issue panel reads `/contract/{issue_key}/latest` and `/runs`. Waiver ap
 - 2026-12-11: Tier 1 rule kinds `required_call`, `raw_sql` and `schema_break` are defined, with their fields, matching and finding shape, and `compile_tier1` emits exactly these. Agreed by Sahil and Anurag.
 - 2026-12-11: `POST /contract` request shapes are fixed: `adr_pages[]` entries are `{page_id, title, version, url}` and `owner_map` is `{page_id: {account_id, display_name, team}}`; `owners[]` entries add `adr_page_id`. Agreed by Sahil and Anurag.
 - 2026-12-11: added `GET /contract/{issue_key}/latest`, `GET /runs` and `GET /compliance/summary` for the Rovo actions, MCP tools and the Control Tower page. Migration `004` adds an index on `verification_runs (status, source, created_at DESC)` for them; they also work without it. Agreed by Sahil and Anurag.
+- 2026-12-16: `POST /verify-diff` returns `422` for a malformed diff instead of skipping the lines it could not place. Fixed by Sahil before the freeze; Anurag to confirm.

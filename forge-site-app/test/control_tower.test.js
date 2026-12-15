@@ -72,7 +72,7 @@ test("runCheck posts the diff to verify-diff as judge_sim", async () => {
 });
 
 test("runCheck returns a readable error for a non-200", async () => {
-  respondByPath({ "/verify-diff": json({ detail: "validation error" }, 422) });
+  respondByPath({ "/verify-diff": json({ detail: [{ msg: "Field required" }] }, 422) });
 
   assert.deepEqual(await call("runCheck", { issueKey: "PAY-2", diff: "" }), { error: "the SpecFirewall backend returned 422" });
 });

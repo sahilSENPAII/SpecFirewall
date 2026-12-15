@@ -883,3 +883,11 @@ def test_compliance_summary_over_the_window(isolated_conn):
     assert (wider["total_runs"], wider["top_adr_pages"][0]) == (5, {"adr_page_id": untitled, "title": None, "block_findings": 4})
     for query in ("?days=0", "?days=91"):
         assert client.get(f"/compliance/summary{query}", headers=AUTH).status_code == 422
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="DATABASE_URL not set")
+def test_verify_diff_rejects_a_diff_it_cannot_check():
+    payload = {"issue_key": "TEST-1", "source": "judge_sim", "unified_diff": "--- /dev/null\n+++ b/a.ts\n@@\n+gateway.charge(request)"}
+    response = client.post("/verify-diff", json=payload, headers=AUTH)
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith("invalid unified diff: ")

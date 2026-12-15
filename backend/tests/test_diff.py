@@ -1,3 +1,5 @@
+import pytest
+
 from app.ast_engine.diff import FileDiff, Hunk, parse
 
 DIFF = "\n".join(
@@ -86,3 +88,29 @@ def test_parse_added_modified_and_deleted_files_with_new_line_numbers():
 def test_parse_ignores_text_outside_hunks():
     assert parse("") == []
     assert parse("Binary files a/logo.png and b/logo.png differ\n") == []
+
+
+@pytest.mark.parametrize(
+    "diff",
+    [
+        "gateway.charge(request)",
+        "*** Begin Patch\n+gateway.charge(request)",
+        "--- /dev/null\n+++ b/a.ts\n@@\n+gateway.charge(request)",
+        "--- /dev/null\n+++ b/a.ts\n@@ -0,0 +1 @@\n+// note\n+gateway.charge(request)",
+        "--- /dev/null\n+++ b/a.ts\n@@ -0,0 +1,9 @@\n+// note\ndiff --git a/b.ts b/b.ts\n--- /dev/null\n+++ b/b.ts",
+    ],
+)
+def test_added_code_outside_a_valid_hunk_is_rejected(diff):
+    with pytest.raises(ValueError):
+        parse(diff)
+
+
+def test_form_feed_and_line_separator_do_not_split_a_line():
+    diff = "--- /dev/null\r\n+++ b/a.py\r\n@@ -0,0 +1,2 @@\r\n+# a\fb\u2028c\r\n+import os\r\n"
+    assert parse(diff)[0].hunks[0].added == [(1, "# a\fb\u2028c"), (2, "import os")]
+
+
+def test_diffs_without_added_code_are_accepted():
+    assert parse("") == []
+    assert parse("diff --git a/a.ts b/b.ts\nsimilarity index 100%\nrename from a.ts\nrename to b.ts\n") == []
+    assert parse("diff --git a/a.png b/a.png\nBinary files a/a.png and b/a.png differ\n") == []

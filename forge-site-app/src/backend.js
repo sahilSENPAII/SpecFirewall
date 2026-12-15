@@ -9,6 +9,10 @@ export async function callBackend(path, init = { method: "GET" }) {
   } catch {
     return { error: "the SpecFirewall backend could not be reached" };
   }
+  if (response.status === 422) {
+    const { detail } = await response.json();
+    if (typeof detail === "string") return { error: detail };
+  }
   if (response.status !== 200) return { error: `the SpecFirewall backend returned ${response.status}` };
   return { data: await response.json() };
 }
