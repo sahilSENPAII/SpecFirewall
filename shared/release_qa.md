@@ -57,3 +57,49 @@ Sahil enabled both checks on main in the private demo-repo-qa fork. Use that for
 The live PR evidence comes from Anurag’s screenshots, comments and Control Tower report. Full run IDs were unavailable. Do not repeat the waiver to collect evidence.
 
 Sign off only after all required outcomes are observed. Track Gate 3 latency against every seeded violation separately. Sahil owns QA Pass B.
+
+# Release QA Pass B
+
+**Owner — Sahil · Status — Rovo Chat and Simulator passed · MCP OAuth covered by earlier evidence · Cold start not testable · request-adr-waiver pending live**
+
+Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it on December 15 IST on one-atlas-zhii with the sahil-dev site app (SpecFirewall Site). Same rules as Pass A: synthetic data only, PASS, FAIL or BLOCKED with evidence, and no credentials or tokens.
+
+## B1 · Rovo Chat
+
+- [x] Ask the SpecFirewall agent on sahil-dev about runs, block rate, statuses, audit chain and waivers. Compare with the Control Tower Overview.
+
+## B2 · Simulator after cold start
+
+- [x] Run the ADR-002, ADR-003 and compliant examples in the Judge Simulator on sahil-dev. Record verdict and time.
+- [ ] Repeat after a Render cold start. Not testable. The forge-app keepalive pings /health every five minutes, so Render stayed warm and a cold start could not be reproduced. This item is not passed.
+
+## B3 · MCP OAuth
+
+- [x] Covered by earlier evidence and not re-run in this pass. See the evidence log.
+- [ ] Run request-adr-waiver live. It posts a Jira comment. Rehearse it on PAY-2 before recording scene 6b.
+
+## Evidence log
+
+| Check | Time IST | Issue / PR / SHA | Version / contract / run | Observed result and timing | Evidence or blocker |
+|---|---|---|---|---|---|
+| B1 Rovo Chat | Dec 15 | | SpecFirewall agent on sahil-dev | PASS | Answers matched Control Tower Overview: 19 runs, 53% block rate, status breakdown 8/10/1, audit chain valid, 2 waivers |
+| B2 ADR-002 example | Dec 15 | | Simulator on sahil-dev | BLOCKED · 2078 ms | Measured before Render ran 712b078 (low reasoning effort) |
+| B2 ADR-003 example | Dec 15 | | Simulator on sahil-dev | BLOCKED · 1994 ms | Measured before Render ran 712b078 |
+| B2 compliant example | Dec 15 | | Simulator on sahil-dev | PASS · 2478 ms | Measured before Render ran 712b078 |
+| B2 cold start | | | | Not testable | Render stayed warm because of the five-minute /health keepalive |
+| Owner-enriched contract | Dec 15 | PAY-2 | sahil-dev / c73ae0e5 | Confirmed | 13 checklist items, 13 quotes, five Payments Platform owners, 22 stored rules |
+| Owner-enriched contract | Dec 15 | PAY-2 | anurag-dev / fc1bbd9a | Confirmed | Anurag confirmed the same counts via MCP |
+| B3 MCP OAuth spike | Dec 7 | | rovo:mcp spike | PASS | Claude Code called a Forge tool after the admin tools toggle, OAuth and consent |
+| B3 preflight-check-patch | Dec 12 | PAY-2 | Claude Code | BLOCKED then PASS | Sahil's MCP preflight run |
+| B3 MCP reads and preflight | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS · median 1049 ms · max 1611 ms | Anurag's runs. All 18 seeded violations correct. |
+| B3 request-adr-waiver | | PAY-2 | | Pending live | Not run yet. Rehearse before scene 6b. |
+| Gate 3 timing | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS | Same 27 MCP preflight runs |
+| Gate 2 timing | | ADR edit | V8, V9 instrumented | Not met end to end | Handler 1.1–1.8 s after event delivery. Publish to stored rules 3.5–5.7 s over five samples. 3.1–3.3 s passed before Forge started the handler in V8 and V9. Details in CONTEXT.md. |
+
+## Known display issues
+
+- ADR-003 shows three findings with the same quote in the Simulator and the PR comment.
+- Rovo "Blocked PRs" lists PR 1 once per commit. PR IDs are not scoped by repository.
+- The Simulator selector is narrow until an example loads.
+
+Sign off Pass B only after request-adr-waiver runs live. Record the cold start item as not testable unless a real cold start is observed.
