@@ -205,6 +205,42 @@ def test_scoped_app_reaches_only_its_routes(monkeypatch):
     assert client.get("/verdict/abc", headers=AUTH).json() == NO_DATABASE
 
 
+INVALID_TOKEN = {"detail": "invalid forge invocation token"}
+
+
+def install_token(environment, app_id=APP_ID):
+    app = {"id": app_id, "installationId": "ari:cloud:ecosystem::installation/judge", "environment": {"type": environment}}
+    return {"Authorization": f"Bearer {forge_token(aud=app_id, app=app)}"}
+
+
+@pytest.mark.parametrize(
+    "allow, headers, expected",
+    [
+        (True, install_token("PRODUCTION"), NO_DATABASE),
+        (False, install_token("PRODUCTION"), INVALID_TOKEN),
+        (True, install_token("DEVELOPMENT"), INVALID_TOKEN),
+        (True, install_token("PRODUCTION", app_id="ari:cloud:ecosystem::app/other"), INVALID_TOKEN),
+    ],
+    ids=["production-allowed", "production-not-opted-in", "development", "wrong-app"],
+)
+def test_production_installs_skip_installation_allowlist(monkeypatch, allow, headers, expected):
+    monkeypatch.setattr(routes, "settings", Settings(database_url=None))
+    monkeypatch.setattr(forge_auth, "settings", Settings(forge_installation_ids=(INSTALLATION_ID,), forge_allow_production_installs=allow))
+    assert client.get("/verdict/abc", headers=headers).json() == expected
+
+
+def test_production_installs_keep_route_scopes(monkeypatch):
+    scoped = Settings(
+        forge_app_ids=(APP_ID, SITE_APP_ID),
+        forge_installation_ids=(),
+        forge_allow_production_installs=True,
+        forge_route_scopes=((SITE_APP_ID, "/compile-adr"),),
+    )
+    monkeypatch.setattr(forge_auth, "settings", scoped)
+    response = client.get("/verdict/abc", headers=install_token("PRODUCTION", app_id=SITE_APP_ID))
+    assert (response.status_code, response.json()) == (403, {"detail": "route not allowed for this app"})
+
+
 def test_unreachable_forge_signing_keys_return_503(monkeypatch):
     def unreachable(token):
         raise jwt.PyJWKClientConnectionError("timed out")

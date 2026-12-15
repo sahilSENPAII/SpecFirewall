@@ -11,7 +11,7 @@ jwks_client = jwt.PyJWKClient(FORGE_JWKS_URL, timeout=3)
 
 
 def verify_forge_invocation_token(request: Request, authorization: str | None = Header(default=None)) -> None:
-    if not settings.forge_app_ids or not settings.forge_installation_ids:
+    if not settings.forge_app_ids or not (settings.forge_installation_ids or settings.forge_allow_production_installs):
         raise HTTPException(status_code=503, detail="forge authentication is not configured")
     scheme, _, token = (authorization or "").partition(" ")
     try:
@@ -32,7 +32,9 @@ def verify_forge_invocation_token(request: Request, authorization: str | None = 
         app = claims["app"]
         if not isinstance(app, dict) or app.get("id") not in settings.forge_app_ids:
             raise jwt.InvalidTokenError("app.id is not allowed")
-        if app.get("installationId") not in settings.forge_installation_ids:
+        environment = app.get("environment")
+        production = isinstance(environment, dict) and environment.get("type") == "PRODUCTION"
+        if not (settings.forge_allow_production_installs and production) and app.get("installationId") not in settings.forge_installation_ids:
             raise jwt.InvalidTokenError("installation is not allowed")
     except jwt.PyJWKClientConnectionError:
         raise HTTPException(status_code=503, detail="forge signing keys unavailable") from None

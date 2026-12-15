@@ -23,6 +23,8 @@ class Settings:
     forge_installation_ids: tuple[str, ...] = tuple(
         value.strip() for value in os.getenv("FORGE_INSTALLATION_IDS", "").split(",") if value.strip()
     )
+    # Opt-in: accept any installation whose token says it runs in an allowed app's production environment.
+    forge_allow_production_installs: bool = os.getenv("FORGE_ALLOW_PRODUCTION_INSTALLS", "").strip().lower() == "true"
     # (app ARI, route path) pairs from "<app ari>=<route>;..."; a listed app may call only its routes.
     forge_route_scopes: tuple[tuple[str, str], ...] = tuple(
         (app.strip(), route.strip())
