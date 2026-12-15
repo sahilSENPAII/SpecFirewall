@@ -4,10 +4,11 @@ Codegeist 2026, Software Teams category. Owner: Sahil. Phase 6 draft.
 
 ## Notes for editors (delete before submitting)
 
-- Sources: `CONTEXT.md` on `origin/main` at `923e291` and `shared/spike_results.md`. Every claim below is recorded there as built and verified, unless it is marked **[PENDING]**.
+- Sources: `CONTEXT.md`, `shared/release_qa.md` (Pass A and Pass B), `shared/benchmark_results.md`, `shared/spike_results.md`, `JUDGE_SETUP.md` and `ARCHITECTURE.md` on `origin/main` at `c05640f`. Every claim below is recorded there as built and verified, unless it is marked **[PENDING]**.
 - **[PENDING]** marks a part that is built but not yet checked live, or not yet built. Before submitting, either verify it and remove the tag or cut the sentence.
-- **[TBD: ...]** marks a number we have not measured yet. Benchmark numbers come from `shared/benchmark_results.md`, which another agent is producing.
-- Pending at the time of writing: Teamwork Graph queries from the deployed app (Query 1 runs on a Jira and Confluence REST fallback), the Bitbucket merge check on `demo-repo` (verified on a sandbox repo), the live issue panel waiver, the live A2A contract agent, live MCP tools 1 and 2, the Bitbucket PR comment, and confirmation that Render runs the Tier 2 judge from `8ef66f7`.
+- **[TBD: ...]** marks a value we do not have yet: the installation links and the demo video URL.
+- Pending at the time of writing: the waiver refusal for a non-owner (covered by automated tests only) and the production deploy that the installation links need.
+- Gate 2 is written up as not met end to end, as recorded in `shared/release_qa.md`. `CONTEXT.md` notes that this wording waits on Anurag's agreement.
 
 ---
 
@@ -22,19 +23,19 @@ We wanted the ADR itself to be the check. If the team has already decided someth
 SpecFirewall turns ADR pages in Confluence into rules and checks code changes against them in four places.
 
 1. **ADRs become rules.** When a page labelled `adr` is created, edited or labelled in Confluence, SpecFirewall compiles it into machine-checkable rules. Each rule carries a verbatim quote from the ADR. A rule whose quote is not found word for word in the page is rejected.
-2. **Preflight from the coding agent.** SpecFirewall exposes its tools over MCP through Atlassian's Forge MCP endpoint. A coding agent such as Claude Code calls `preflight-check-patch` with a Jira issue key and a diff, and gets back `PASS` or `BLOCKED` with each violation as `file:line`, the rule and the ADR quote. The agent fixes the code and calls the tool again before it opens a pull request. A second tool, `request-adr-waiver`, asks the ADR owner for a waiver by commenting on the Jira issue and mentioning the owner; it never approves anything itself.
-3. **A merge gate in Bitbucket.** A Forge merge check computes a verdict when code is pushed to a pull request, and a Required merge check reads the cached verdict for the source commit and blocks the merge on `BLOCKED` or `NEEDS_REVIEW`. **[PENDING: verified on a sandbox repository; the run on `demo-repo` is still to be done.]**
+2. **Preflight from the coding agent.** SpecFirewall exposes its tools over MCP through Atlassian's Forge MCP endpoint. A coding agent such as Claude Code calls `preflight-check-patch` with a Jira issue key and a diff, and gets back `PASS` or `BLOCKED` with each violation as `file:line`, the rule and the ADR quote. The agent fixes the code and calls the tool again before it opens a pull request. Two read tools, `get-governing-adrs` and `get-preflight-contract`, return the ADRs that govern an issue and its saved contract. A fourth tool, `request-adr-waiver`, asks the ADR owner for a waiver by commenting on the Jira issue and mentioning the owner; it never approves anything itself.
+3. **A merge gate in Bitbucket.** A Forge merge check computes a verdict when code is pushed to a pull request and keeps one SpecFirewall comment on the pull request up to date. The comment gives each finding's file, line, rule and exact ADR quote, the ADR owner and a pointer to the waiver panel on the Jira issue. A Required merge check reads the cached verdict for the source commit and blocks the merge on `BLOCKED` or `NEEDS_REVIEW`. We verified the gate on `demo-repo-qa`, a private fork of the demo repository.
 4. **Rovo and Jira.** A Rovo agent answers questions such as "Which pull requests are blocked right now?" and "How did we do on ADR compliance this week?". The SpecFirewall Control Tower, a Jira global page, shows block rate, `NEEDS_REVIEW` and `TIER2_UNAVAILABLE` rates, latency percentiles, top violated ADRs and rules, blocked pull requests and recent runs, and confirms that the waiver audit chain is intact. Its Judge Simulator tab runs any diff against an issue's ADRs and shows the verdict with citations.
 
-Waivers are approved only by the ADR owner (or a Jira administrator) in the SpecFirewall Jira issue panel, and each approved waiver is appended to a hash-chained audit log. **[PENDING: the issue panel is built and unit tested; the live approval is still to be checked.]**
+Waivers are approved only by the ADR owner (or a Jira administrator) in the SpecFirewall Jira issue panel, and each approved waiver is appended to a hash-chained audit log. **[PENDING: approval by a Jira administrator passed live; the refusal for a non-owner is covered by automated tests only.]**
 
-A Rovo agent connector, the SpecFirewall Contract Agent, builds a preflight contract for a Jira issue: the ADRs that govern it, every rule with its quote, and a checklist of blocking rules. **[PENDING: built and tested with mocks; the live Jira assignment is still to be checked.]**
+A Rovo agent connector, the SpecFirewall Contract Agent, builds a preflight contract for a Jira issue: the ADRs that govern it, their owners, every rule with its quote, and a checklist of blocking rules. Assigning the disposable issue `PAY-5` to the agent saved a new contract with the ADRs it inherits from its parent `PAY-1`.
 
 ## How we built it
 
 **Two Forge apps.** Bitbucket merge checks need a workspace-scoped app, and the Jira and Confluence modules need a site app, so SpecFirewall is two Forge apps on the Node.js 24 runtime.
 
-- The Bitbucket app has two `bitbucket:mergeCheck` modules: `on-code-pushed` fetches the pull request diff and sends it to the backend for a verdict, and `on-merge` reads the cached verdict for the source commit. It also has a five-minute `scheduledTrigger` that keeps the free backend awake, and an hourly audit of the break-glass setting.
+- The Bitbucket app has two `bitbucket:mergeCheck` modules: `on-code-pushed` fetches the pull request diff, sends it to the backend for a verdict and updates the pull request comment, and `on-merge` reads the cached verdict for the source commit. It also has a `trigger` on pull request events that posts the comment, a five-minute `scheduledTrigger` that keeps the free backend awake, and an hourly audit of the break-glass setting.
 - The site app has a Confluence `trigger` for page and label events, a `jira:globalPage` (the Control Tower, UI Kit), a `jira:issuePanel` (UI Kit), a `rovo:agent` with two actions, a `rovo:mcp` module exposing four actions as tools, and a `rovo:agentConnector` that speaks A2A 1.0 JSON-RPC through a Forge `endpoint`.
 
 Both apps reach the backend through a Forge Remote with `invokeRemote`. The backend verifies the Forge Invocation Token on every route except `/health`, accepts only allowlisted app and installation IDs, and limits each app to the routes it needs.
@@ -47,7 +48,7 @@ Both apps reach the backend through a Forge Remote with `invokeRemote`. The back
 
 **Tier 2: the model as judge, with quote validation.** Semantic ADR clauses, such as "no synchronous payments calls from checkout", are compiled into Tier 2 rules and judged by a model on the changed hunks. We use free model APIs: Groq first, with Gemini as fallback. A Tier 2 finding counts only when its quote matches the stored ADR text exactly and it points at lines the diff actually added. Anything else goes to `NEEDS_REVIEW` instead of blocking. If both models are down, the run is marked `TIER2_UNAVAILABLE` and the verdict comes from Tier 1 alone: a model outage never blocks a merge by itself.
 
-**Teamwork Graph.** The plan is to use Teamwork Graph to go from a Jira issue to its epic and linked ADR pages, and from an ADR page to its owner. A test query returned rows in the Query Builder and a smoke query is saved under the app. **[PENDING: running the saved queries from the deployed app. Today the issue-to-ADR lookup uses Jira remote links and the Confluence `adr` label through the user-scoped REST APIs, and owner lookup through Teamwork Graph is in progress.]**
+**Teamwork Graph.** Two persisted queries, registered in TWG Labs and run by key from the deployed site app, find the ADR pages linked to a Jira issue and its parent, and the owner and team of each ADR page. The issue panel and the MCP read tools use the first, with a Jira remote-link fallback, and check that each page is current, carries the `adr` label and is visible to the user. The panel uses the second to put an owner on every ADR in the contract. The checklist shows each cited ADR sentence once, while the stored contract keeps every rule for enforcement.
 
 **Hash-chained waiver log.** Each waiver records the run, the ADR page, the approver, the reason and the time. Its hash is SHA-256 over the previous entry's hash plus a canonical JSON encoding of the entry, starting from an all-zero genesis hash. Appends take a Postgres advisory transaction lock, so two concurrent waivers cannot fork the chain. Every waiver response, the compliance summary and the Control Tower re-verify the whole chain. A run becomes `OVERRIDDEN` once every ADR page it violates has a waiver.
 
@@ -60,19 +61,22 @@ Both apps reach the backend through a Forge Remote with `invokeRemote`. The back
 - **Bitbucket details.** The demo workspace came with IP allowlisting that blocked access until we turned it off, and the Bitbucket API returned 12-character commit hashes that the merge check had to resolve to full hashes.
 - **MCP setup.** Before an external client can call Forge MCP tools, a site admin has to enable tool exposure for the installation, the client has to complete OAuth, and each user has to consent to the app's scopes. Adding Jira scopes also made the next site app deploy a major version, which needs an upgrade on every installation.
 - **Teamwork Graph access.** The Teamwork Graph API is in Forge Preview and raw Cypher is closed to new apps, so queries have to be registered as persisted queries in TWG Labs by an app contributor and run by query key. A missing scope returns an empty result rather than an error, which made failures hard to tell apart from no data.
+- **Compile time we do not control.** Our target was rules stored within 3 seconds of publishing an ADR, and we did not meet it end to end. On a test page, our trigger stored the result 1.1–1.8 s after Forge started it. From publish to stored rules took 3.5–5.7 s over five samples, and in the two samples we instrumented, 3.1–3.3 s passed before Forge started the handler. We cannot yet say how much of that is event queueing, startup or clock skew, but faster handler code alone cannot reach the target.
 - **Local DNS.** Our ISP's resolver could not resolve Neon or the domain Forge serves UI Kit frames from, so pages stayed on the loading skeleton. A per-domain macOS resolver file fixed both.
 - **No spend.** We set a hard rule of no paid services: Render Free, Neon Free, free model tiers and no Forge LLMs or Containers. Render Free sleeps when idle, so a Forge scheduled trigger calls `/health` every five minutes.
 - **Trusting the model.** Model findings can cite rules that do not exist or quote text that is not in the ADR. We validate every quote verbatim and every cited line against the diff, and send anything that fails to `NEEDS_REVIEW`.
 
 ## Accomplishments that we're proud of
 
-- An ADR edited in Confluence is compiled into rules on the live backend. ADR-002 compiled into 1 Tier 1 and 2 Tier 2 rules with no rejected quotes in about 4 seconds on Render. ADR-003 compiled from a label event into 2 Tier 1 and 4 Tier 2 rules.
+- An ADR published in Confluence is compiled into rules on the live backend, and all five demo ADRs are compiled. The compile call for ADR-002 returned 1 Tier 1 and 2 Tier 2 rules with no rejected quotes in 3,951 ms on Render, and ADR-003 compiled from a label event into 2 Tier 1 and 4 Tier 2 rules. Timing from publish to stored rules is under Challenges.
 - The self-fix loop works end to end from Claude Code: on `PAY-2`, a `createPayment` without `verifyIdempotencyKey` came back `BLOCKED` with rule `3112961-T1-R1` and the exact ADR-002 quote, and the fixed patch came back `PASS`.
+- On the live backend, 27 verification runs on `PAY-2` through MCP covered all 18 seeded violations, plus a synchronous payments call and two compliant changes. Every seeded violation was caught, Tier 2 was healthy on every run, and the median was 1049 ms with a maximum of 1611 ms, inside our 2-second target. In four runs the model also returned citations that failed validation, and they went to review instead of counting as findings.
+- The merge gate held on real pull requests in `demo-repo-qa`, a private fork of the demo repository. A pull request whose `createPayment` charged the gateway without `verifyIdempotencyKey` came back `BLOCKED` in 1098 ms, the PR comment cited the file, line, rule, exact ADR-002 quote and owner, and the Required merge check refused the merge. A Jira administrator then approved a waiver in the issue panel, the same commit became `OVERRIDDEN` and merged, and the Control Tower showed the waiver count go from 1 to 2 with the audit chain verified. A separate pull request with the fix came back `PASS` in 2250 ms without a waiver and merged, and the earlier run stayed `OVERRIDDEN`.
+- Teamwork Graph persisted queries, run from the deployed app, now drive issue-to-ADR links and ADR owner lookup. Generate contract on `PAY-2` saved owner-enriched contracts in both development environments: five ADRs, each with a Payments Platform owner, and 13 checklist items from 22 stored rules.
 - The Rovo agent answered blocked-PR and compliance questions in Rovo chat with numbers that matched the database.
-- A Required Bitbucket merge check blocked a pull request without a verdict, then allowed the merge after the push check computed one. **[PENDING: on `demo-repo`; verified on a sandbox repository.]**
 - The Control Tower and all three Judge Simulator examples passed live checks: ADR-002 and ADR-003 violations `BLOCKED` with exact quotes, and the compliant change `PASS`.
 - Model outages degrade to Tier 1 instead of blocking, and the waiver chain stays valid under concurrent appends; both are covered by backend tests.
-- Benchmark on [TBD: number] labelled cases: precision [TBD], recall [TBD], false-block rate [TBD], `NEEDS_REVIEW` rate [TBD], rejected citations [TBD], p50 latency [TBD] ms and p95 latency [TBD] ms. See `shared/benchmark_results.md`.
+- An offline benchmark of the Tier 1 checks on 37 labelled cases: 6 clean, 18 violations, 6 near misses and 7 known gaps that Tier 1 is expected to miss. Precision was 1.00 with 0 false positives, and none of the 12 clean or near-miss cases was blocked. Recall was 0.73 counting the known gaps and 1.00 without them. Tier 1 took 0.2 ms per case at p50 and 4.5 ms at p95. The benchmark makes no model calls, so it does not measure Tier 2. See `shared/benchmark_results.md`.
 
 ## What we learned
 
@@ -83,19 +87,18 @@ Both apps reach the backend through a Forge Remote with `invokeRemote`. The back
 
 ## What's next
 
-- Run the Teamwork Graph queries from the deployed app for issue-to-ADR and ADR-to-owner lookups, replacing the REST fallback.
-- Post the verdict as a Bitbucket pull request comment with a citation table, a `NEEDS_REVIEW` section, an owner mention and a waiver link.
-- Finish live checks of the issue panel waiver, the Contract Agent on Jira assignment, and the `get-governing-adrs` and `get-preflight-contract` MCP tools.
+- Separate data per site in the backend. Today runs and contracts are keyed by issue key and compiled ADRs by page ID, so every installation shares them.
 - Catch SQL that is built into a variable before the call; today `raw_sql` checks only the call argument.
 - More Tier 1 rule kinds and languages beyond Python and TypeScript.
 - A Marketplace listing.
 
 ## Built with
 
-Atlassian Forge (Bitbucket merge checks, Confluence triggers, Jira global page and issue panel, UI Kit, Rovo agent, Rovo MCP, Rovo agent connector, Forge Remote, Forge storage), Node.js, Python, FastAPI, tree-sitter, PostgreSQL, Neon, Render, Groq, Gemini.
+Atlassian Forge (Bitbucket merge checks, Confluence triggers, Jira global page and issue panel, UI Kit, Rovo agent, Rovo MCP, Rovo agent connector, Forge Remote, Forge storage), Teamwork Graph, Node.js, Python, FastAPI, tree-sitter, PostgreSQL, Neon, Render, Groq, Gemini.
 
 ## Links
 
-- Repository: [TBD: repo URL]
+- Repository: https://github.com/sahilSENPAII/SpecFirewall
+- Installation links: [TBD: site app and Bitbucket app installation links]
 - Demo video: [TBD: video URL]
 - Judge setup guide: `JUDGE_SETUP.md` in the repository
