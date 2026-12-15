@@ -49,6 +49,13 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · Production deploy, grouped findings and Devpost numbers
+
+- Both apps are deployed to `production` from `d558f74` (same app code as `c05640f`): site app 2.0.0 (approved `SYSTEM_USER_CHANGE_RULE`) and `forge-app` 2.0.0. Nothing is installed, and sharing is not enabled. The site app's production variables `TWG_ADR_LINKS_QUERY_KEY`, `TWG_ADR_OWNERS_QUERY_KEY` and `PREFERRED_OWNER_TEAMS` match `sahil-dev`. Next: agree on shared data and the Bitbucket workspace with Anurag, set `FORGE_ALLOW_PRODUCTION_INSTALLS` on Render, enable sharing, do a test install, and check that the query keys work from production.
+- `e066eba`: findings are grouped by file and cited ADR sentence in the MCP preflight output, the Judge Simulator, the PR comment and the blocked-merge message, so a sentence flagged by Tier 1 and Tier 2 shows once, with all its rule IDs and lines. Display only: verdicts, stored runs and API shapes are unchanged. The PR comment table now starts with the ADR quote column. Site 43/43, `forge-app` 11/11, lint clean. Not deployed yet.
+- `282baf5`: `shared/devpost.md` now has the benchmark, Gate 3 live results, QA passes A and B, Teamwork Graph owner contracts and the Gate 2 split, and an updated What's next. Remaining TBDs: installation links and the video URL.
+- Live check on `sahil-dev`: the Control Tower now reports no blocked PRs, because runs from before `5c801e6` share the bare `pr_id` `1`, and the newest of them (QA fork PR #1) is OVERRIDDEN. A new push to demo-repo PR #1 records a repo-scoped ID. `36b157b` adds the corrected-patch PASS (run `b68ae99b`) to Pass B.
+
 ### 2026-12-15 IST · Sahil · QA pass B signed off and sahil-dev redeployed
 
 - QA pass B is signed off in `d558f74`. At 17:35 IST, from Claude Code through Forge MCP (anurag-dev tools), `preflight-check-patch` on PAY-2 returned `BLOCKED` with Tier 2 OK (run `11ad7530`). `request-adr-waiver` then posted Jira comment 84900 on PAY-2, mentioning the ADR owner. It is still pending, not approved, and should stay that way.
