@@ -49,6 +49,11 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · QA pass B signed off and sahil-dev redeployed
+
+- QA pass B is signed off in `d558f74`. At 17:35 IST, from Claude Code through Forge MCP (anurag-dev tools), `preflight-check-patch` on PAY-2 returned `BLOCKED` with Tier 2 OK (run `11ad7530`). `request-adr-waiver` then posted Jira comment 84900 on PAY-2, mentioning the ADR owner. It is still pending, not approved, and should stay that way.
+- `5c801e6` is deployed to `sahil-dev`: `forge-app` 3.5.0 and site app 3.8.0, all three installations up to date. Not yet checked live. Anurag to deploy the site app to anurag-dev.
+
 ### 2026-12-15 IST · Sahil · Installation link prep and blocked PR fix
 
 - `379d789`: with `FORGE_ALLOW_PRODUCTION_INSTALLS=true`, the backend accepts any installation of an allowed app whose token has `app.environment.type` `PRODUCTION`. Development installations still need `FORGE_INSTALLATION_IDS`. The app ID and route scope checks are unchanged. The flag is off by default, so Render behaves as before until Anurag sets it. Production has no Forge variables yet; the site app needs `TWG_ADR_LINKS_QUERY_KEY`, `TWG_ADR_OWNERS_QUERY_KEY` and `PREFERRED_OWNER_TEAMS`.
