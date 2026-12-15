@@ -35,7 +35,7 @@ beforeEach(() => {
   requestJira.mock.mockImplementation(async () => json({ id: "10001" }, 201));
 });
 
-test("list-blocked-prs asks for blocked Bitbucket runs and lists each PR", async () => {
+test("list-blocked-prs asks for recent Bitbucket runs and lists each blocked PR", async () => {
   const createdAt = new Date(Date.now() - 3 * 3600_000 - 60_000).toISOString();
   backendReturns(json([{
     run_id: "run-1", source: "bitbucket_pr", pr_id: "12", jira_issue_key: "PAY-2", commit_sha: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -44,15 +44,36 @@ test("list-blocked-prs asks for blocked Bitbucket runs and lists each PR", async
 
   const result = await listBlockedPrs({ limit: 5 });
 
-  assert.deepEqual(remoteCalls(), [{ remote: "specfirewall-backend", path: "/runs?status=BLOCKED&source=bitbucket_pr&limit=5", method: "GET" }]);
+  assert.deepEqual(remoteCalls(), [{ remote: "specfirewall-backend", path: "/runs?source=bitbucket_pr&limit=100", method: "GET" }]);
   assert.equal(result, "Blocked PRs (1):\n- PR 12 · PAY-2 · commit a1b2c3d4e5f6 · blocking ADR pages 3112961, 3112962 · 3h old");
 });
 
-test("list-blocked-prs defaults the limit and says when nothing is blocked", async () => {
+test("list-blocked-prs says when nothing is blocked", async () => {
   backendReturns(json([]));
 
   assert.equal(await listBlockedPrs({}), "No pull requests are blocked.");
-  assert.equal(remoteCalls()[0].path, "/runs?status=BLOCKED&source=bitbucket_pr&limit=20");
+});
+
+test("list-blocked-prs lists each PR once by its latest run and keeps repositories apart", async () => {
+  const run = (pr_id, status, sha) => ({
+    run_id: `run-${sha}`, source: "bitbucket_pr", pr_id, jira_issue_key: "PAY-2", commit_sha: sha.repeat(40), status,
+    tier2_status: "OK", latency_ms: 900, created_at: new Date().toISOString(), violation_count: 1, blocking_adr_page_ids: ["3112961"],
+  });
+  // Newest first, as GET /runs returns them.
+  backendReturns(json([
+    run("acme/demo-repo#1", "PASS", "d"),
+    run("acme/demo-repo-qa#1", "BLOCKED", "c"),
+    run("acme/demo-repo#2", "BLOCKED", "b"),
+    run("acme/demo-repo#1", "BLOCKED", "a"),
+    run("acme/demo-repo#2", "PASS", "9"),
+    run("acme/demo-repo-qa#1", "BLOCKED", "8"),
+  ]));
+
+  assert.equal(await listBlockedPrs({}), [
+    "Blocked PRs (2):",
+    "- PR acme/demo-repo-qa#1 · PAY-2 · commit cccccccccccc · blocking ADR pages 3112961 · 0m old",
+    "- PR acme/demo-repo#2 · PAY-2 · commit bbbbbbbbbbbb · blocking ADR pages 3112961 · 0m old",
+  ].join("\n"));
 });
 
 test("actions return a readable error for a non-200 or an unreachable backend", async () => {

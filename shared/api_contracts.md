@@ -46,7 +46,7 @@ Errors: `404` with `{"detail": "no contract for issue"}`; `503` when the databas
 
 ## `POST /verify-diff`
 
-Request: `issue_key`, `source` (`mcp_ide`, `bitbucket_pr`, or `judge_sim`), `unified_diff`, optional `pr_id`, optional `commit_sha`.
+Request: `issue_key`, `source` (`mcp_ide`, `bitbucket_pr`, or `judge_sim`), `unified_diff`, optional `pr_id`, optional `commit_sha`. The Bitbucket merge check sends `pr_id` as `{workspace}/{repository}#{id}` (the destination repository's full name), so PR IDs from different repositories stay apart; older runs hold the bare PR ID.
 
 Response: `run_id`, `status` (`PASS`, `BLOCKED`, `NEEDS_REVIEW`, or `OVERRIDDEN`), `violations[]`, `needs_review[]`, `tier2_status`, `latency_ms`.
 

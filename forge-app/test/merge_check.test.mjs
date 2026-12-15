@@ -22,7 +22,8 @@ test("push and merge use the same full SHA and Forge accepts the diff route", as
   requestBitbucket.mock.mockImplementation(({ value }) => {
     paths.push(value);
     if (value.endsWith("/pullrequests/2")) {
-      return Response.json({ title: "PAY-2", source: ref(source), destination: ref(target) });
+      const destination = { ...ref(target), repository: { full_name: "acme/demo-repo" } };
+      return Response.json({ title: "PAY-2", source: ref(source), destination });
     }
     if (value.includes("/commit/")) return Response.json({ hash: value.endsWith("a") ? source : target });
     if (value.endsWith("/comments")) return Response.json({ id: 7 });
@@ -39,5 +40,6 @@ test("push and merge use the same full SHA and Forge accepts the diff route", as
   const [, push, comment, merge] = invokeRemote.mock.calls.map(call => call.arguments[1]);
   assert.equal(comment.path, `/verdict/${source}`);
   assert.equal(JSON.parse(push.body).commit_sha, source);
+  assert.equal(JSON.parse(push.body).pr_id, "acme/demo-repo#2");
   assert.equal(merge.path, `/verdict/${source}`);
 });

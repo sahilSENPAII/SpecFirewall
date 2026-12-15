@@ -24,7 +24,7 @@ beforeEach(() => {
 test("getOverview reads the summary for the window, blocked PRs and recent runs", async () => {
   respondByPath({
     "/compliance/summary?days=30": json(SUMMARY),
-    "/runs?status=BLOCKED&source=bitbucket_pr&limit=20": json([{ run_id: "run-2", status: "BLOCKED" }]),
+    "/runs?source=bitbucket_pr&limit=100": json([{ run_id: "run-3", pr_id: "a/r#1", status: "PASS" }, { run_id: "run-2", pr_id: "a/r#1", status: "BLOCKED" }, { run_id: "run-1", pr_id: "a/r#2", status: "BLOCKED" }]),
     "/runs?limit=20": json([{ run_id: "run-1", status: "PASS" }]),
   });
 
@@ -32,12 +32,12 @@ test("getOverview reads the summary for the window, blocked PRs and recent runs"
 
   assert.deepEqual(remoteCalls(), [
     { remote: "specfirewall-backend", path: "/compliance/summary?days=30", method: "GET" },
-    { remote: "specfirewall-backend", path: "/runs?status=BLOCKED&source=bitbucket_pr&limit=20", method: "GET" },
+    { remote: "specfirewall-backend", path: "/runs?source=bitbucket_pr&limit=100", method: "GET" },
     { remote: "specfirewall-backend", path: "/runs?limit=20", method: "GET" },
   ]);
   assert.deepEqual(result, {
     summary: { data: SUMMARY },
-    blocked: { data: [{ run_id: "run-2", status: "BLOCKED" }] },
+    blocked: { data: [{ run_id: "run-1", pr_id: "a/r#2", status: "BLOCKED" }] },
     recent: { data: [{ run_id: "run-1", status: "PASS" }] },
   });
 });
@@ -45,7 +45,7 @@ test("getOverview reads the summary for the window, blocked PRs and recent runs"
 test("getOverview reports each failed section on its own", async () => {
   respondByPath({
     "/compliance/summary?days=7": json(SUMMARY),
-    "/runs?status=BLOCKED&source=bitbucket_pr&limit=20": json({ detail: "route not allowed for this app" }, 403),
+    "/runs?source=bitbucket_pr&limit=100": json({ detail: "route not allowed for this app" }, 403),
   });
   invokeRemote.mock.mockImplementationOnce(async () => { throw new Error("socket hang up"); }, 2);
 

@@ -33,7 +33,7 @@ export async function onCodePushed(event) {
     issue_key: pr.issueKey,
     source: "bitbucket_pr",
     unified_diff: diff,
-    pr_id: String(pr.id),
+    pr_id: `${pr.name}#${pr.id}`,
     commit_sha: pr.commit,
   });
   if (Buffer.byteLength(body, "utf8") > 400 * 1024) return block("SpecFirewall cannot verify a diff of this size.");
@@ -86,7 +86,10 @@ export async function onMerge(event) {
   if (!verdict) return block(invalidVerdict);
   try {
     const saved = await kvs.get(runKey(verdict.run_id));
-    if (!pr.issueKey || !saved || Object.keys(pr).some((key) => pr[key] !== saved[key])) return block(pending);
+    // name is a display label for the run row; runs saved before it existed must still match.
+    if (!pr.issueKey || !saved || Object.keys(pr).some((key) => key !== "name" && pr[key] !== saved[key])) {
+      return block(pending);
+    }
   } catch {
     return block("SpecFirewall could not verify the saved run context; retry shortly.");
   }
@@ -117,7 +120,8 @@ async function readPullRequest(event) {
 
     const text = `${pr.title ?? ""} ${pr.source.branch?.name ?? ""}`.toUpperCase();
     const keys = new Set(text.match(/\b[A-Z][A-Z0-9]+-[1-9]\d*\b/g));
-    return { workspace, repository, id, commit, destination, issueKey: keys.size === 1 ? [...keys][0] : null };
+    const name = pr.destination?.repository?.full_name ?? repository;
+    return { workspace, repository, name, id, commit, destination, issueKey: keys.size === 1 ? [...keys][0] : null };
   } catch {
     return null;
   }

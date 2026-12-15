@@ -1,16 +1,15 @@
 /** Rovo agent actions for blocked PRs and ADR compliance summaries. */
 
 import { age } from "../age.js";
-import { callBackend } from "../backend.js";
+import { blockedPrRuns, callBackend } from "../backend.js";
 
 export async function listBlockedPrs(payload) {
-  const query = new URLSearchParams({ status: "BLOCKED", source: "bitbucket_pr", limit: payload?.limit ?? 20 });
-  const { data: runs, error } = await callBackend(`/runs?${query}`);
+  const { data: blocked, error } = await blockedPrRuns(payload?.limit);
   if (error) return `Could not list blocked PRs: ${error}.`;
-  if (!runs.length) return "No pull requests are blocked.";
+  if (!blocked.length) return "No pull requests are blocked.";
   return [
-    `Blocked PRs (${runs.length}):`,
-    ...runs.map((run) => `- PR ${run.pr_id} · ${run.jira_issue_key} · commit ${run.commit_sha.slice(0, 12)}`
+    `Blocked PRs (${blocked.length}):`,
+    ...blocked.map((run) => `- PR ${run.pr_id} · ${run.jira_issue_key} · commit ${run.commit_sha.slice(0, 12)}`
       + ` · blocking ADR pages ${run.blocking_adr_page_ids.join(", ")} · ${age(run.created_at)} old`),
   ].join("\n");
 }
