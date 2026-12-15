@@ -16,7 +16,7 @@ SpecFirewall checks proposed code changes against architecture decision records 
 
 The synthetic [checkout and payments fixture](demo-repo/README.md) covers event publishing and ledger isolation, payment idempotency, parameterized SQL, approved dependencies and synchronous service calls. Use synthetic data only. ADR text and patch excerpts can reach external model providers.
 
-The [offline benchmark](shared/benchmark_results.md) covers 37 Tier 1 cases, including seven known gaps. It does not measure hosted semantic verification. The strict two-second verification target and the full demo-repo waiver and merge sequence remain open in the [handoff](CONTEXT.md).
+The [offline benchmark](shared/benchmark_results.md) covers 37 Tier 1 cases, including seven known gaps. It does not measure hosted semantic verification. The hosted verification timings and the waiver and merge checks on `demo-repo-qa` are recorded in the [release QA](shared/release_qa.md).
 
 ## Repository map
 
