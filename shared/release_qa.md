@@ -94,6 +94,7 @@ Scope is MCP OAuth, Rovo Chat and the Simulator after cold start. Sahil ran it o
 | B3 MCP reads and preflight | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS · median 1049 ms · max 1611 ms | Anurag's runs. All 18 seeded violations correct. |
 | B3 preflight-check-patch | Dec 15 17:35 | PAY-2 | anurag-dev / run 11ad7530 | BLOCKED · Tier 2 OK | Claude Code via Forge MCP. 3112961-T1-R1 at demo.ts:1 and 3112961-T2-R1 at demo.ts:2, same ADR-002 quote. The external client lists only the anurag-dev tools. |
 | B3 request-adr-waiver | Dec 15 17:35 | PAY-2 | anurag-dev / run 11ad7530 · page 3112961 | PASS · pending owner approval | Jira comment 84900 mentions the ADR owner with the run, page and reason. Nothing waived. Leave it unapproved. |
+| B3 corrected patch | Dec 15 | PAY-2 | anurag-dev / run b68ae99b | PASS · Tier 2 OK | preflight-check-patch with verifyIdempotencyKey before gateway.charge. No violations. |
 | Gate 3 timing | Dec 15 | PAY-2 | Render 1478250 · 27 runs | PASS | Same 27 MCP preflight runs |
 | Gate 2 timing | | ADR edit | V8, V9 instrumented | Not met end to end | Handler 1.1–1.8 s after event delivery. Publish to stored rules 3.5–5.7 s over five samples. 3.1–3.3 s passed before Forge started the handler in V8 and V9. Details in CONTEXT.md. |
 
