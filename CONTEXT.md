@@ -49,6 +49,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · Simulator width and Devpost rules check
+
+- The Judge Simulator form now fills the tab width from the start. Deployed to `sahil-dev` as site app 3.10.0 and checked live. The grouped findings from `e066eba` are live on `sahil-dev` too (`forge-app` 3.6.0, site 3.9.0): the ADR-003 example shows one box with three rule lines. anurag-dev and production do not have these yet.
+- Checked `shared/devpost.md` against the official rules (codegeist2026.devpost.com/rules). It was missing the technology requirement and the bonus prize write-ups; both are added. It also now names the category Apps for Software Teams, links the judge guide by URL, and drops the waiver PENDING tag (admin approval passed live, the refusal is covered by tests). The rules also ask for a public YouTube video under five minutes with no third-party trademarks or copyrighted music. The MCP bonus mentions optional open-source skill.md files.
+- Holding the planned push to demo-repo PR #1: `shared/release_qa.md` records Anurag's request to keep demo-repo main and PR #1 unchanged.
+
 ### 2026-12-15 IST · Sahil · Production deploy, grouped findings and Devpost numbers
 
 - Both apps are deployed to `production` from `d558f74` (same app code as `c05640f`): site app 2.0.0 (approved `SYSTEM_USER_CHANGE_RULE`) and `forge-app` 2.0.0. Nothing is installed, and sharing is not enabled. The site app's production variables `TWG_ADR_LINKS_QUERY_KEY`, `TWG_ADR_OWNERS_QUERY_KEY` and `PREFERRED_OWNER_TEAMS` match `sahil-dev`. Next: agree on shared data and the Bitbucket workspace with Anurag, set `FORGE_ALLOW_PRODUCTION_INSTALLS` on Render, enable sharing, do a test install, and check that the query keys work from production.
