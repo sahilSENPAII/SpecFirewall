@@ -230,7 +230,8 @@ function JudgeSimulator() {
   }
 
   return (
-    <Stack space="space.200">
+    // Fill the tab width so the form does not start narrow before an example widens it.
+    <Stack space="space.200" grow="fill">
       <Stack space="space.050">
         <Label labelFor="issue-key">Jira issue key</Label>
         <Textfield id="issue-key" value={issueKey} onChange={(event) => setIssueKey(event.target.value)} />
