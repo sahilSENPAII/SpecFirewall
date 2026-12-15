@@ -23,8 +23,6 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
-Anurag · Phase 6 · JUDGE_SETUP.md hosted walkthrough and production access instructions. Sahil retains sharing and judge accounts. Anurag confirmed Render live after manual deployment (SHA unconfirmed).
-
 Anurag · Phase 2 · Timing instrumentation deployed. Gate 2 remains open after V8 and V9. See December 15 measurements below.
 
 Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in 1210a30. PAY-2 checklist verified and the subsequent timing deployment succeeded.
@@ -50,6 +48,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-15 IST · Anurag · Phase 6 hosted judge walkthrough verified
+
+- JUDGE_SETUP.md 9ab9964 documents shared storage and the hosted anurag-dev environment. PAY-2 MCP checks using both guide diffs returned BLOCKED bc4100ca and PASS 18c15caa with Tier 2 OK. The fix returns the stored payment on retry.
+- Anurag confirmed Render live after manual deployment (SHA unconfirmed). Forge install list showed development installations only for both apps. Production admission is undecided. No flag change made.
+- Sahil to confirm admission, workspace and both sharing links. Anurag to add the links and verify production compilation, contract and checks with synthetic data once access is ready.
 
 ### 2026-12-15 IST · Anurag · Phase 6 site deployment and production review
 
