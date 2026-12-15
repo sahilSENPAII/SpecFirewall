@@ -49,6 +49,14 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
+### 2026-12-15 IST · Sahil · Production 2.1.0, plan end date and skill test
+
+- Both apps are deployed to production at 2.1.0 from `80388ad` (11 and 43 tests pass, lint clean). Production has no installations yet.
+- Sharing is still off. The developer console needs, for "Sharing with anyone": company or department, a customer support contact, a privacy policy URL, optional terms of service, and whether the app stores personal data. Answer Yes: `waiver_audit_log` and the contract owners store Atlassian account IDs. Sahil decides the values.
+- The one-atlas-zhii Demo plans (Jira and Confluence Enterprise Demo, Bitbucket Premium Demo) end on Mar 4, 2027, after judging. Each plan page shows a "Payment details needed" banner; nothing was clicked.
+- Skill test: a Claude Code session followed `SKILL.md` on PAY-2 with the anurag-dev tools and the corrected patch: PASS, run `7c1f7358`. `091d08f` adds a contract version check, a base branch placeholder and a PASS step to report contract rules the change does not clearly meet. The session noted that the corrected patch throws on a duplicate key instead of returning the stored result, which ADR-002's second rule asks for, and it still passed. Use a patch that returns the stored result in video scene 5.
+- `fec6e92`: Path B judges request access through the contact email in the Devpost submission, so the public repo lists no address.
+
 ### 2026-12-15 IST · Sahil · Agent skill and judge account requests
 
 - `5568914` adds an open-source agent skill at `skills/specfirewall-preflight/SKILL.md`, for the MCP bonus. It tells a coding agent to read the governing ADRs and contract, run `preflight-check-patch` on its diff, fix BLOCKED citations until PASS, report NEEDS_REVIEW, and ask for a waiver only when the user decides. Linked from the Devpost MCP write-up and the README. Not yet tried in a client.
