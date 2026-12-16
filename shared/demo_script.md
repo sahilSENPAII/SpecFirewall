@@ -138,7 +138,7 @@ Voiceover:
 - After section 5 is finished, open a second disposable PR into `demo-repo-qa` `main` with a new ADR-002 violation, for example `capturePayment`, set up as in section 5. Wait for `BLOCKED` and check that ADR-002 is the only blocking ADR, or one waiver will not clear it. Do not merge it.
 - Copy its run ID from Recent runs in the panel and call `request-adr-waiver` with it and page `3112961`.
 - Leave the older request on `PAY-2` (comment 84900, run `11ad7530`) unapproved. It is for an MCP run, and the panel approves only Bitbucket runs.
-- Until `sahil-dev` is redeployed, the panel reads only the latest 20 runs for the issue (100 afterwards). Make no extra MCP or simulator runs on `PAY-2` until the approval is recorded.
+- The panel reads only the latest 100 runs for the issue, newest first. Make no extra MCP or simulator runs on `PAY-2` until the approval is recorded, so the blocked run stays near the top.
 - Approve once, on the take. Use a clearly named reason such as "Demo waiver for PAY-2": the chain is append-only, so this entry stays.
 - Do not show or claim a live refusal. Refusing anyone else is covered by automated tests only.
 
