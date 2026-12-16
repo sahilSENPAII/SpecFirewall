@@ -128,7 +128,8 @@ The Required merge check calls `GET /verdict/{commit_sha}` and acts on the resul
 ## `FAIL_OPEN` break-glass
 
 - Enabled by the Forge variable `FAIL_OPEN=true`. Changing it needs a redeploy.
-- Applies only to the backend-unavailable case (`503`, any other `5xx`, a timeout, or an unreachable backend). It never overrides `PASS`, `BLOCKED`, `NEEDS_REVIEW`, `OVERRIDDEN`, a `401`, or a `404`.
+- Applies only to the backend-unavailable case (`503`, any other `5xx`, no answer within 10 seconds, or a backend that Forge cannot reach). It never overrides a `PASS`, `BLOCKED`, `NEEDS_REVIEW`, `OVERRIDDEN`, `401`, or `404` that the backend returns.
+- During an outage the check cannot read earlier verdicts, so the override also allows a pull request that was `BLOCKED` or `NEEDS_REVIEW` before. Check the pull request comment before merging.
 - Every merge allowed because of `FAIL_OPEN` is written to Forge storage (KVS) and Forge logs, which still work when the backend and database are down.
 - Switching `FAIL_OPEN` on and off is also recorded, with the time and who switched it.
 
@@ -150,3 +151,4 @@ The Jira issue panel reads `/contract/{issue_key}/latest` and `/runs`. Waiver ap
 - 2026-12-11: `POST /contract` request shapes are fixed: `adr_pages[]` entries are `{page_id, title, version, url}` and `owner_map` is `{page_id: {account_id, display_name, team}}`; `owners[]` entries add `adr_page_id`. Agreed by Sahil and Anurag.
 - 2026-12-11: added `GET /contract/{issue_key}/latest`, `GET /runs` and `GET /compliance/summary` for the Rovo actions, MCP tools and the Control Tower page. Migration `004` adds an index on `verification_runs (status, source, created_at DESC)` for them; they also work without it. Agreed by Sahil and Anurag.
 - 2026-12-16: `POST /verify-diff` returns `422` for a malformed diff instead of skipping the lines it could not place. Agreed by Sahil and Anurag.
+- 2026-12-16: `FAIL_OPEN` also covers Forge `PROXY_ERR` responses with a `5xx` status and no answer within 10 seconds, and the effect on earlier verdicts is stated. For Anurag to confirm.

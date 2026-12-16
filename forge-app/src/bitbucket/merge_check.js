@@ -72,7 +72,7 @@ export async function onMerge(event) {
 
   let response;
   try {
-    response = await invokeRemote("specfirewall-backend", { path: `/verdict/${pr.commit}`, method: "GET" });
+    response = await fetchVerdict(pr.commit);
   } catch (error) {
     if (isTransportError(error)) return handleOutage(pr, "transport-error");
     return block(unavailable);
@@ -94,6 +94,22 @@ export async function onMerge(event) {
     return block("SpecFirewall could not verify the saved run context; retry shortly.");
   }
   return decision(verdict);
+}
+
+async function fetchVerdict(commit) {
+  let timer;
+  // Forge can end the whole check while the backend hangs, so stop early enough for handleOutage to run.
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new DOMException("No verdict within 10 seconds", "TimeoutError")), 10_000);
+  });
+  try {
+    return await Promise.race([
+      invokeRemote("specfirewall-backend", { path: `/verdict/${commit}`, method: "GET" }),
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function readPullRequest(event) {
@@ -163,7 +179,9 @@ function isServerError(status) {
 function isTransportError(error) {
   const codes = ["ETIMEDOUT", "ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND",
     "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "UND_ERR_SOCKET"];
-  return ["TimeoutError", "AbortError"].includes(error?.name)
+  // Forge reports its own failure to reach the backend as PROXY_ERR; a 4xx there is a configuration error.
+  return (error?.name === "PROXY_ERR" && isServerError(error.status))
+    || ["TimeoutError", "AbortError"].includes(error?.name)
     || codes.includes(error?.code) || codes.includes(error?.cause?.code);
 }
 
