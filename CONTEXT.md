@@ -23,8 +23,6 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
-Anurag · Phase 6 · Final production links and synthetic data instructions in JUDGE_SETUP.md.
-
 Anurag · Phase 2 · Timing instrumentation deployed. Gate 2 remains open after V8 and V9. See December 15 measurements below.
 
 Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in 1210a30. PAY-2 checklist verified and the subsequent timing deployment succeeded.
@@ -50,6 +48,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-16 IST · Anurag · Judge guide ready for review
+
+- JUDGE_SETUP.md 84b33e0 includes both sharing links, Jira retry, synthetic data limits, key collisions and contract-first checks. Checked both manifest IDs, product parameters, reference counts, signature encoding and git diff --check locally. Browser installation via the Bitbucket link remains unverified.
+- Production SFT-1 simulator returned BLOCKED in 1069 ms and PASS in 559 ms with Tier 2 OK. Sahil reported Required enforcement and corrected PASS on the Premium workspace. Confirm PR #1 merge status with Sahil because the chat and log differ.
+- No runtime or admission changes. Anurag and Sahil still need to agree on judging access and shared-data risk. Sahil owns video assembly and Devpost. Anurag to supply footage and check the signed links before submission.
 
 ### 2026-12-16 IST · Sahil · Production test passed on Jira, Confluence and Bitbucket
 
