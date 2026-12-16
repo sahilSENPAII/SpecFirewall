@@ -44,10 +44,24 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 | --- | --- | --- |
 | Anurag | 0 | Deployed Query 1 passed on PAY-2 and its parent. |
 | Anurag | 1, 5 | Gate 3 timing verified on Render 1478250. Keep denial covered by tests unless a free non-admin non-owner is available. |
-| Sahil | 2, 5–6 | Proposed reporting Gate 2 as not met end to end, with the handler and pre-handler split. QA pass B recorded in `4ae8073`; `request-adr-waiver` still needs a live run on PAY-2 before recording scene 6b. Production deploy of both apps for the judges' installation link (see the log). Then the demo video and `shared/devpost.md` before the Dec 18 freeze. Judge accounts for the hosted demo. Cleanup after recording: PR #1 and #2, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
+| Sahil | 6 | Demo video, then the Devpost form (start date, Forge feedback, AI tools, links). Cleanup after recording: PR #1 and #2 in demo-repo, `qa-anurag-target`, `demo-repo-qa`, the merge spike app. |
 | Both | 1 | Gate 1 passed. A Forge trigger reaching the deployed backend and reads and writes for all four tables passed on 2026-12-08, and validated model JSON from Render through `POST /compile-adr` passed on 2026-12-11. |
 
 ## Log
+
+### 2026-12-16 IST · Sahil · Production test passed on Jira, Confluence and Bitbucket
+
+- Deployed: site app production 2.2.0 and sahil-dev 3.11.0, both from `3072e42`. Bitbucket app production is 2.1.0, unchanged. Anurag reported Render live at `3072e42`, anurag-dev redeployed, and the `422` change approved.
+- Installation IDs: Anurag added the three production IDs to `FORGE_INSTALLATION_IDS`: the Jira and Confluence ones on specfirewall-dev, and the Bitbucket one on one-atlas-usqg, `0c686c29-4904-4b61-94e2-db9a936dafd3`. `FORGE_ALLOW_PRODUCTION_INSTALLS` is off.
+- Jira and Confluence, run by Anurag on specfirewall-dev: SFT-1 compiled and generated its contract, the violating patch was BLOCKED in 1069 ms and the corrected one PASSED in 559 ms, both with Tier 2 OK.
+- Bitbucket, run by Sahil on one-atlas-usqg (Anurag's free demo site, Premium), repo `specfirewall-prod-test`, PR #1: `96f9004` was BLOCKED with Tier 1 and Tier 2 findings in the PR comment, and the Required check stopped the merge. `fc91ba3` on the same PR PASSED, the comment updated, and the merge went through as `3920ee2`.
+- Tests at `3072e42`, three runs with the same result: backend 199, site 46, Bitbucket 11. `forge lint -e production` is clean on both apps. Only docs changed after that commit.
+- Settled: an MCP client lists all four production tools on specfirewall-dev and `get-governing-adrs` works for SFT-1, so the manifest stays without `app.compatibility`.
+- `1c3bda8`: `PRIVACY.md` now lists owner names and teams, ADR titles and links, and parent keys among the stored contract data.
+- demo-repo-qa is ready for scene 5: no open PRs, push verification on, and the verdict check Required on `main`.
+- Known: the Bitbucket IP allowlist switches itself back on in both demo workspaces, so check it right before recording and before Jan 5. Bitbucket links the ADR page number in the PR comment to the repo instead of Confluence, which is cosmetic. The Bitbucket app's installation link has not been tried, because that install used the Forge CLI.
+- Open for both, before the freeze: cross-site data. Sahil proposes no code change, synthetic data only, the warnings in `JUDGE_SETUP.md`, and turning the flag on after submission until Feb 3. Waiting for Anurag.
+- Next: Anurag adds the installation links, the Jira retry note and the judge instructions to `JUDGE_SETUP.md`. Sahil records the video and fills in the Devpost form.
 
 ### 2026-12-16 IST · Sahil · Pre-freeze review fixes and production test site
 
