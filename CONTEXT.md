@@ -23,6 +23,8 @@ Read this file on `main` before starting work. It tracks claims, handoffs, and e
 
 ## In progress
 
+Anurag · Phase 6 · Final production links and synthetic data instructions in JUDGE_SETUP.md.
+
 Anurag · Phase 2 · Timing instrumentation deployed. Gate 2 remains open after V8 and V9. See December 15 measurements below.
 
 Anurag · Phase 5–6 · Batch A on main. QA fork results recorded in 1210a30. PAY-2 checklist verified and the subsequent timing deployment succeeded.
@@ -62,6 +64,12 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 - Known: the Bitbucket IP allowlist switches itself back on in both demo workspaces, so check it right before recording and before Jan 5. Bitbucket links the ADR page number in the PR comment to the repo instead of Confluence, which is cosmetic. The Bitbucket app's installation link has not been tried, because that install used the Forge CLI.
 - Open for both, before the freeze: cross-site data. Sahil proposes no code change, synthetic data only, the warnings in `JUDGE_SETUP.md`, and turning the flag on after submission until Feb 3. Waiting for Anurag.
 - Next: Anurag adds the installation links, the Jira retry note and the judge instructions to `JUDGE_SETUP.md`. Sahil records the video and fills in the Devpost form.
+
+### 2026-12-16 IST · Anurag · Phase 6 pre-freeze checks
+
+- Confirmed the malformed diff 422 contract in shared/api_contracts.md. The diff suite and test_verify_diff_rejects_a_diff_it_cannot_check passed (10 tests, temporary local PostgreSQL).
+- Deployed forge-site-app from 3072e42 to anurag-dev after 46 tests and clean lint. PAY-2 contract read succeeded. Anurag reports Render live at 3072e42 after adding the two site IDs. Forge confirmed both production installs. SFT-1 opens in browser only for this session.
+- Anurag to verify production compilation, contract and patches. Sahil to confirm production redeploy including f4673bf. Demo site provisioning continued after CLI timeout. Confirm Bitbucket availability before choosing a workspace. Keep links private pending verification.
 
 ### 2026-12-16 IST · Sahil · Pre-freeze review fixes and production test site
 
