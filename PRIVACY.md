@@ -14,7 +14,7 @@ SpecFirewall is a hackathon project built for Codegeist 2026. This page describe
 The backend runs on Render and stores data in a Neon Postgres database:
 
 - Compiled ADR rules: page ID, version, title, owner Atlassian account ID, the quoted ADR sentences each rule cites, and a hash of the page text. The full page text is not stored.
-- Preflight contracts: the Jira issue key, the governing ADR IDs and rules, and the ADR owners' Atlassian account IDs.
+- Preflight contracts: the Jira issue key and its parent key, the governing ADRs' page IDs, titles, links and rules, and the ADR owners' Atlassian account IDs, names and teams.
 - Verification runs: the issue key, pull request ID, commit SHA, status, and findings (file path, line number, cited ADR sentence and message). Full diffs are not stored.
 - Waivers: the ADR page ID, the approver's Atlassian account ID and the reason given.
 
