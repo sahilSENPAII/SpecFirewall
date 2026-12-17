@@ -49,7 +49,7 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 
 ## Log
 
-### 2026-12-17 IST · Sahil · Code freeze at 6e74ec5, waiting for Anurag's confirmation
+### 2026-12-17 IST · Sahil · Code freeze at 6e74ec5
 
 - `6e74ec5` (`forge-app/src/bitbucket/merge_check.js`, `test/break_glass.test.mjs`): `FAIL_OPEN` now also covers Forge `PROXY_ERR` responses with a `5xx` status and a backend that gives no answer within 10 seconds. Before this, those outages kept merges blocked. It is off by default. Bitbucket tests 14 passed, `forge lint` clean for `sahil-dev` and production. Outages were simulated in tests only, not tried live.
 - Deployed: Bitbucket app `sahil-dev` 3.7.0 and production 2.2.0. Render and the site app did not change and need no redeploy.
@@ -57,7 +57,7 @@ Anurag owns live verification of Query 1 and panel contract generation. Sahil ow
 - PR #1 is merged. `3920ee2` is on `main` in that repo, so the entry below is right.
 - Shared data: Sahil and Anurag accept the risk for judging, with synthetic data only and no code change. `FORGE_ALLOW_PRODUCTION_INSTALLS` stays off until submission. Anurag then takes a free Neon snapshot, turns it on and checks PAY-2 during judging. It goes off at once if something breaks, otherwise after Feb 3.
 - Bitbucket installation link: opens the right app, permissions and workspace chooser in the browser. Nobody has completed an installation through it.
-- Freeze: Anurag agreed to `3072e42`. Anurag still needs to confirm `6e74ec5` and the 2026-12-16 `FAIL_OPEN` note in `shared/api_contracts.md`. After that, only a real bug reopens the code.
+- Freeze: Sahil and Anurag agreed to freeze the code at `6e74ec5`, and Anurag confirmed the 2026-12-16 `FAIL_OPEN` note in `shared/api_contracts.md`. Only a real bug reopens the code.
 - Next: Sahil does one demo rehearsal, records the video and submits. Anurag supplies footage.
 
 ### 2026-12-16 IST · Anurag · Judge guide ready for review
