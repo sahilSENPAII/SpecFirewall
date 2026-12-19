@@ -1,61 +1,118 @@
 # SpecFirewall
 
-SpecFirewall checks proposed code changes against architecture decision records (ADRs) in Confluence. A developer can check a patch from an IDE, a reviewer can inspect citations in Bitbucket, and an ADR owner can approve a documented exception in Jira.
+**Your architecture decisions, enforced at the merge button.**
 
-**Try the [five-step judge walkthrough](JUDGE_SETUP.md)** · [Architecture and diagram](ARCHITECTURE.md) · [Release QA Pass A](shared/release_qa.md)
+Teams write architecture decision records (ADRs) in Confluence, and then nothing checks the code against them. Reviewers forget them, new teammates haven't read them, and AI coding agents have never seen them. SpecFirewall turns ADR pages into rules and checks every code change against them: from a coding agent before a pull request exists, and in Bitbucket before a merge. Every finding cites the file, the line and the exact ADR sentence it breaks.
 
-## A payment change from issue to merge
+Built on Atlassian Forge for Codegeist 2026 by Sahil and Anurag.
 
-1. A Confluence event compiles [ADR-002](demo-repo/adrs/ADR-002-payment-idempotency.md). It requires an idempotency check before charging a customer.
-2. Jira issue PAY-2 inherits decisions from epic PAY-1. The SpecFirewall panel or Contract Agent saves the applicable rules, versions and owners.
-3. An IDE agent sends a diff through MCP. If a new payment handler skips the check, the finding identifies the file, line, rule and ADR quote. The agent can fix the patch and check again. The [agent skill](https://github.com/sahilSENPAII/SpecFirewall/blob/main/skills/specfirewall-preflight/SKILL.md) sets up this loop in Claude Code and other agents.
-4. Bitbucket independently verifies the pushed commit and updates a PR comment. The Required check reads the stored verdict when someone attempts to merge.
-5. The team can review runs and waiver chain integrity in Jira Control Tower, try a patch in Judge Simulator or ask Rovo for a compliance summary.
+[Judge walkthrough](JUDGE_SETUP.md) · [Architecture](ARCHITECTURE.md) · [API contracts](shared/api_contracts.md) · [Privacy](PRIVACY.md)
 
-## Demo scope
+## How it works
 
-The synthetic [checkout and payments fixture](demo-repo/README.md) covers event publishing and ledger isolation, payment idempotency, parameterized SQL, approved dependencies and synchronous service calls. Use synthetic data only. ADR text and patch excerpts can reach external model providers.
-
-The [offline benchmark](shared/benchmark_results.md) covers 37 Tier 1 cases, including seven known gaps. It does not measure hosted semantic verification. The hosted verification timings and the waiver and merge checks on `demo-repo-qa` are recorded in the [release QA](shared/release_qa.md).
-
-## Repository map
-
-| Path | Purpose |
+| Where | What SpecFirewall does |
 |---|---|
-| [Site app](forge-site-app/manifest.yml) | Jira, Confluence, Teamwork Graph, Rovo, A2A and MCP |
-| [Workspace app](forge-app/manifest.yml) | Bitbucket checks, PR comments, keepalive and emergency audit |
-| [Backend](backend/app/main.py) | FastAPI, rule compilation, verification and persistence |
-| [Migrations](backend/migrations/README.md) | PostgreSQL schema and setup |
-| [Shared contracts](shared/api_contracts.md) | Routes, payloads and enforcement policy |
+| **Confluence** | Compiles a page labelled `adr` into rules when it is created, edited or labelled. Every rule keeps a word-for-word quote from the page, and a rule whose quote isn't in the page is rejected. |
+| **Jira** | Builds a preflight contract for an issue: the ADRs linked to it and its parent, their owners from Teamwork Graph, and the rules that apply. The issue panel shows recent runs and lets the ADR owner or a Jira administrator approve a waiver. |
+| **Coding agents (MCP)** | Exposes four tools through Atlassian's Forge MCP endpoint. `preflight-check-patch` returns PASS or BLOCKED for a diff, so an agent can fix its code before opening a pull request. The [agent skill](skills/specfirewall-preflight/SKILL.md) sets up this loop. |
+| **Bitbucket** | Verifies each push, keeps one comment on the pull request up to date, and blocks the merge through a Required merge check while the verdict is BLOCKED or NEEDS_REVIEW. |
+| **Rovo and Control Tower** | A Rovo agent answers "Which pull requests are blocked?" and "How did we do on ADR compliance this week?". The Control Tower page in Jira shows block rates, top violated ADRs, latency and the waiver audit chain, and its Judge Simulator runs any diff against an issue's ADRs. |
 
-## Local setup
+### Example
 
-Use Python 3.12, Node.js 24 and the Forge CLI for Forge work. Run the following PowerShell commands from the repository root.
+[ADR-002](demo-repo/adrs/ADR-002-payment-idempotency.md) says: *"Every payment handler must call verifyIdempotencyKey before creating, capturing or refunding a payment."*
 
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```ts
+async function createPayment(request) {
+  return gateway.charge(request);   // BLOCKED: ADR-002, the key is never checked
+}
+```
+
+```ts
+async function createPayment(request) {
+  const stored = await verifyIdempotencyKey(request.idempotencyKey);
+  if (stored) return stored;
+  return gateway.charge(request);   // PASS
+}
+```
+
+## Two tiers of checks
+
+- **Tier 1 (deterministic)** runs on every change, with no model: required call order, string-built SQL, breaking schema changes, banned packages, forbidden imports and paths. Python is parsed with `ast` and TypeScript with tree-sitter.
+- **Tier 2 (semantic)** asks a model to judge the changed lines against the rules Tier 1 can't express. A finding counts only if its quote matches the stored ADR text exactly and it points at a line the diff added. Anything else goes to NEEDS_REVIEW.
+- **A model outage never blocks a merge on its own.** The run is marked TIER2_UNAVAILABLE and Tier 1 still decides.
+
+Waivers are appended to a hash-chained log: each entry's SHA-256 covers the one before it, so editing or deleting a waiver breaks the chain, and the chain is re-verified on every read.
+
+## Results
+
+All figures come from the linked records.
+
+- **Live backend:** 27 runs on PAY-2 covered all 18 seeded violations, with Tier 2 healthy on every run. Median check time 1049 ms, maximum 1611 ms. ([CONTEXT.md](CONTEXT.md))
+- **Merge gate:** on real pull requests, a violating commit was blocked and refused at merge, then passed and merged once fixed. Tested in development and on the production apps. ([Release QA](shared/release_qa.md), [CONTEXT.md](CONTEXT.md))
+- **Offline Tier 1 benchmark:** 37 labelled cases, precision 1.00 with no false positives. Recall 0.73, or 1.00 without the seven known gaps Tier 1 is not designed to catch. ([Benchmark](shared/benchmark_results.md))
+
+**Known limits:** compiling a published ADR takes longer than our 3-second target, mostly because Atlassian can take time to deliver the event. Judges' installations share one database, so use made-up data only. The Contract Agent works only on the hosted demo site. Details are in the [judge walkthrough](JUDGE_SETUP.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Confluence] --> S[Forge site app]
+    J[Jira, Rovo, MCP] --> S
+    B[Bitbucket] <--> W[Forge Bitbucket app]
+    S --> R[Forge Remote]
+    W --> R
+    R --> A[FastAPI backend]
+    A --> T1[Tier 1 checks]
+    A --> T2[Tier 2 model judge]
+    A --> N[(Neon PostgreSQL)]
+```
+
+- **Two Forge apps on Node.js 24.** Bitbucket merge checks need a workspace-scoped app, and the Jira and Confluence modules need a site app.
+- **One backend** in Python (FastAPI) on Render, reached only through Forge Remote. It verifies the Forge Invocation Token on every route except `/health`.
+- **Neon PostgreSQL** stores compiled ADRs, contracts, verification runs and the waiver log. Verdicts are cached by commit SHA, so the merge check reads a stored result.
+- **No paid services:** Render Free, Neon Free and free model tiers (Groq, with Gemini as fallback).
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full diagram and data flow.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| [`forge-site-app/`](forge-site-app/manifest.yml) | Confluence trigger, Jira issue panel and Control Tower, Rovo agent, MCP tools, Contract Agent |
+| [`forge-app/`](forge-app/manifest.yml) | Bitbucket merge checks, pull request comments, keepalive, emergency override audit |
+| [`backend/`](backend/app/main.py) | FastAPI service: ADR compiler, verification pipeline, contracts, waivers |
+| [`demo-repo/`](demo-repo/README.md) | Synthetic checkout and payments services with five demo ADRs |
+| [`skills/`](skills/specfirewall-preflight/SKILL.md) | Agent skill for the preflight loop |
+| [`shared/`](shared/api_contracts.md) | API contracts, benchmark, release QA and team docs |
+
+## Try it
+
+**Install it, or use the hosted demo:** follow [JUDGE_SETUP.md](JUDGE_SETUP.md). It has the installation links, setup for your own site, and a five-step walkthrough of the hosted demo.
+
+**Run the backend locally** with Python 3.11+, Node.js 24 and the Forge CLI:
+
+```bash
+cp .env.example .env              # fill in your own values; never commit them
 python -m venv backend/.venv
-.\backend\.venv\Scripts\Activate.ps1
-python -m pip install -e ".\backend[dev]"
+source backend/.venv/bin/activate  # Windows: backend\.venv\Scripts\Activate.ps1
+pip install -e "./backend[dev]"
 uvicorn app.main:app --reload --app-dir backend
 ```
 
-Check [local health](http://127.0.0.1:8000/health). This checks the process only. The backend reads environment variables from the process. Set them before startup for integration work. Keep credentials out of Git. Product routes require signed Forge calls. See the [API contracts](shared/api_contracts.md).
+`/health` at http://127.0.0.1:8000/health checks only that the process is up. Every other route needs a signed call from a Forge app. To work on the Forge apps, run `npm ci` in each app folder and deploy to your own Forge development environment.
 
-Both manifests contain registered app IDs. Contributors should use their own Forge development environment. Run `npm ci` in each app directory before working on it.
+**Run the tests:**
 
-### Tests
-
-Use a fresh test database for `DATABASE_URL`. Some tests clear audit and verification tables. Never point the suite at shared or production data. With the variable unset, database tests are skipped.
-
-```powershell
+```bash
 python -m pytest -q backend/tests
-Push-Location forge-site-app
-npm test
-Pop-Location
-Push-Location forge-app
-npm test
-Pop-Location
+(cd forge-site-app && npm test)
+(cd forge-app && npm test)
 ```
 
-The GitHub Actions workflow checks HTTP health only. For ownership and integration rules see [AGENTS.md](AGENTS.md) and the [task split](shared/task_split.md).
+Database tests use `DATABASE_URL` and clear tables, so point it at an empty test database, never shared data. They are skipped when it isn't set.
+
+## Contributing
+
+See [AGENTS.md](AGENTS.md) for branch and handoff rules, [CONTEXT.md](CONTEXT.md) for the current state, and the [API contracts](shared/api_contracts.md) before changing an interface.
